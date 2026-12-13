@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Building2, GraduationCap, Menu, X } from "lucide-react";
@@ -24,9 +25,13 @@ export default function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/10 bg-[#070b16]/85 px-4 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-6">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600 text-xs font-extrabold tracking-tight text-white shadow-md shadow-sky-500/25">
-            S
-          </div>
+          <Image
+            src="/images/shadenza-logo.jpg"
+            alt="SHADENZA logo"
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-lg border border-white/15 object-cover shadow-md shadow-purple-500/20"
+          />
           <span className="text-base font-bold tracking-wider text-white group-hover:text-sky-400 transition-colors sm:text-lg">
             SHADENZA
           </span>

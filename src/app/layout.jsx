@@ -23,6 +23,9 @@ export const metadata = {
     "career platform",
     "SHADENZA",
   ],
+  icons: {
+    icon: "/images/shadenza-logo.jpg",
+  },
   openGraph: {
     title: "SHADENZA — Discover Opportunities. Build Your Future.",
     description:

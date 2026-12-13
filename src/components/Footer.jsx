@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function Footer() {
@@ -8,9 +9,13 @@ export default function Footer() {
           {/* Brand Column */}
           <div>
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 text-xs font-extrabold text-white">
-                SH
-              </div>
+              <Image
+                src="/images/shadenza-logo.jpg"
+                alt="SHADENZA logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded-lg border border-white/15 object-cover"
+              />
               <span className="text-base font-bold tracking-wider text-white">
                 SHADENZA
               </span>
