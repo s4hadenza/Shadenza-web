@@ -7,9 +7,23 @@ export const sampleInternships = [
     category: "Engineering",
     mode: "Remote",
     location: "India (Remote)",
+    openings: 2,
+    commitment: "Full-time",
+    startDate: "Immediate",
+    deadline: "30 Dec 2026",
+    stipendType: "Paid (Fixed)",
     stipend: "₹12,000 / month",
     duration: "3 Months",
+    perks: [
+      "Certificate of Completion",
+      "Letter of Recommendation",
+      "Flexible Work Hours",
+      "Pre-Placement Offer (PPO)",
+    ],
     skills: ["React", "Next.js", "Tailwind CSS", "JavaScript"],
+    eligibility: "Open to B.Tech / BCA / MCA students & 2025–2027 graduates",
+    screeningQuestion:
+      "Share a link to a React or Next.js project you built and explain your role.",
     description:
       "Work directly with our product engineering team to build responsive web interfaces, improve performance, and ship real user-facing features.",
     responsibilities: [
@@ -27,9 +41,22 @@ export const sampleInternships = [
     category: "Design",
     mode: "Hybrid",
     location: "Bengaluru, India",
+    openings: 1,
+    commitment: "Full-time",
+    startDate: "Immediate",
+    deadline: "28 Dec 2026",
+    stipendType: "Paid (Fixed)",
     stipend: "₹10,000 / month",
     duration: "3 Months",
+    perks: [
+      "Certificate of Completion",
+      "Letter of Recommendation",
+      "Flexible Work Hours",
+    ],
     skills: ["Figma", "Wireframing", "Prototyping", "Design Systems"],
+    eligibility: "Students with a Figma portfolio (any degree / year)",
+    screeningQuestion:
+      "Share your Figma portfolio or Dribbble/Behance link showcasing 2 UI screens.",
     description:
       "Design intuitive web and mobile experiences for early-stage startups. You will create wireframes, prototypes, and polished UI screens.",
     responsibilities: [
@@ -47,9 +74,18 @@ export const sampleInternships = [
     category: "Marketing",
     mode: "Remote",
     location: "India (Remote)",
+    openings: 3,
+    commitment: "Part-time",
+    startDate: "Flexible",
+    deadline: "05 Jan 2027",
+    stipendType: "Performance-based",
     stipend: "₹8,000 / month",
     duration: "2 Months",
+    perks: ["Certificate of Completion", "Flexible Work Hours"],
     skills: ["SEO", "Content Writing", "Social Media", "Analytics"],
+    eligibility: "Good written communication skills; prior college club work is a plus",
+    screeningQuestion:
+      "Share one growth idea or content sample you created recently.",
     description:
       "Help fast-growing brands scale their organic reach through SEO, content campaigns, and social media strategy.",
     responsibilities: [
@@ -67,9 +103,22 @@ export const sampleInternships = [
     category: "Data & AI",
     mode: "On-site",
     location: "Mumbai, India",
+    openings: 2,
+    commitment: "Full-time",
+    startDate: "Immediate",
+    deadline: "10 Jan 2027",
+    stipendType: "Paid (Fixed)",
     stipend: "₹15,000 / month",
     duration: "6 Months",
+    perks: [
+      "Certificate of Completion",
+      "Letter of Recommendation",
+      "Pre-Placement Offer (PPO)",
+    ],
     skills: ["Python", "SQL", "Excel", "Power BI"],
+    eligibility: "Final-year B.Tech / B.Sc / MBA students available on-site in Mumbai",
+    screeningQuestion:
+      "Describe a dataset you analyzed using SQL, Python, or Power BI.",
     description:
       "Analyze business datasets, build dashboards, and uncover actionable insights for fintech clients.",
     responsibilities: [

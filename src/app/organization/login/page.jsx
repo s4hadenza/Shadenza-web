@@ -87,13 +87,13 @@ export default function OrganizationLoginPage() {
   };
 
   return (
-    <div className="hero-cosmic-bg flex min-h-[85vh] items-center justify-center px-4 py-14 text-white">
-      <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#0b1120]/90 p-8 shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+    <div className="flex min-h-[85vh] items-center justify-center bg-[#F8FAFC] px-4 py-10 text-slate-900 sm:py-14">
+      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8">
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-700">
             <Building2 className="h-3.5 w-3.5" /> Organization Portal
           </span>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white">
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900">
             {authMode === "otp"
               ? "Verify Work Email"
               : authMode === "forgot"
@@ -102,7 +102,7 @@ export default function OrganizationLoginPage() {
               ? "Register Your Organization"
               : "Organization Sign In"}
           </h1>
-          <p className="mt-1.5 text-xs text-slate-400">
+          <p className="mt-1.5 text-xs text-slate-600">
             {authMode === "otp"
               ? `Enter the 6-digit OTP sent to ${email || "your work email"}`
               : authMode === "signup"
@@ -116,16 +116,16 @@ export default function OrganizationLoginPage() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/5 py-2.5 text-sm font-medium text-white transition-all hover:border-white/30 hover:bg-white/10"
+              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
             >
               <GoogleIcon />
               <span>Continue with Google</span>
             </button>
 
-            <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
-              <span className="h-px flex-1 bg-white/10" />
+            <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" />
               or with work email
-              <span className="h-px flex-1 bg-white/10" />
+              <span className="h-px flex-1 bg-slate-200" />
             </div>
           </>
         )}
@@ -134,35 +134,35 @@ export default function OrganizationLoginPage() {
           {authMode === "signup" && (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-300">
+                <label className="block text-xs font-medium text-slate-700">
                   Organization Name *
                 </label>
                 <div className="relative mt-1.5">
-                  <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     required
                     type="text"
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
                     placeholder="NovaTech Labs"
-                    className="w-full rounded-xl border border-white/10 bg-[#050811]/90 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300">
+                <label className="block text-xs font-medium text-slate-700">
                   Official Website / LinkedIn *
                 </label>
                 <div className="relative mt-1.5">
-                  <Globe className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <Globe className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     required
                     type="url"
                     value={website}
                     onChange={(e) => setWebsite(e.target.value)}
                     placeholder="https://novatech.com"
-                    className="w-full rounded-xl border border-white/10 bg-[#050811]/90 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -171,18 +171,18 @@ export default function OrganizationLoginPage() {
 
           {authMode !== "otp" && (
             <div>
-              <label className="block text-xs font-medium text-slate-300">
+              <label className="block text-xs font-medium text-slate-700">
                 Work Email *
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   required
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="hr@organization.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#050811]/90 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function OrganizationLoginPage() {
           {(authMode === "login" || authMode === "signup") && (
             <div>
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-slate-300">
+                <label className="block text-xs font-medium text-slate-700">
                   Password *
                 </label>
                 {authMode === "login" && (
@@ -201,21 +201,21 @@ export default function OrganizationLoginPage() {
                       setAuthMode("forgot");
                       setError("");
                     }}
-                    className="text-xs text-sky-400 hover:underline"
+                    className="text-xs font-medium text-blue-600 hover:underline"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   required
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-[#050811]/90 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -223,17 +223,17 @@ export default function OrganizationLoginPage() {
 
           {authMode === "signup" && (
             <div>
-              <label className="block text-xs font-medium text-slate-300">
+              <label className="block text-xs font-medium text-slate-700">
                 Verification Document{" "}
                 <span className="text-slate-500">
                   (Optional — GST / MSME / Incorporation Proof)
                 </span>
               </label>
-              <label className="mt-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-white/20 bg-[#050811]/90 px-4 py-3 text-xs text-slate-400 transition-colors hover:border-sky-400/50">
+              <label className="mt-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-3 text-xs text-slate-600 transition-colors hover:border-blue-500 hover:bg-blue-50/40">
                 <span className="truncate">
                   {docName || "Upload PDF, JPG, or PNG (optional)"}
                 </span>
-                <Upload className="h-4 w-4 shrink-0 text-sky-400" />
+                <Upload className="h-4 w-4 shrink-0 text-blue-600" />
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
@@ -248,11 +248,11 @@ export default function OrganizationLoginPage() {
 
           {authMode === "otp" && (
             <div>
-              <label className="block text-xs font-medium text-slate-300">
+              <label className="block text-xs font-medium text-slate-700">
                 6-Digit OTP Code
               </label>
               <div className="relative mt-1.5">
-                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   required
                   type="text"
@@ -261,21 +261,21 @@ export default function OrganizationLoginPage() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                   placeholder="123456"
-                  className="w-full rounded-xl border border-white/10 bg-[#050811]/90 py-2.5 pl-10 pr-4 text-center text-base font-bold tracking-[0.4em] text-white placeholder-slate-600 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-center text-base font-bold tracking-[0.4em] text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
           )}
 
           {error && (
-            <p className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs text-rose-300">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
               {error}
             </p>
           )}
 
           <button
             type="submit"
-            className="btn-gradient-brand flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold text-white transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
           >
             <span>
               {authMode === "otp"
@@ -290,7 +290,7 @@ export default function OrganizationLoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 flex flex-col items-center gap-2 border-t border-white/10 pt-5 text-xs text-slate-400">
+        <div className="mt-6 flex flex-col items-center gap-2 border-t border-slate-200 pt-5 text-xs text-slate-600">
           {authMode === "login" ? (
             <p>
               New organization?{" "}
@@ -300,7 +300,7 @@ export default function OrganizationLoginPage() {
                   setAuthMode("signup");
                   setError("");
                 }}
-                className="font-semibold text-sky-400 hover:underline"
+                className="font-semibold text-blue-600 hover:underline"
               >
                 Register your organization
               </button>
@@ -312,7 +312,7 @@ export default function OrganizationLoginPage() {
                 setAuthMode("login");
                 setError("");
               }}
-              className="font-semibold text-sky-400 hover:underline"
+              className="font-semibold text-blue-600 hover:underline"
             >
               Back to Sign In
             </button>
@@ -321,7 +321,7 @@ export default function OrganizationLoginPage() {
             Looking for internships?{" "}
             <Link
               href="/student/login"
-              className="text-slate-300 underline hover:text-white"
+              className="font-medium text-slate-700 underline hover:text-slate-900"
             >
               Go to Student Portal
             </Link>

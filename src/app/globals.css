@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050811;
-  --foreground: #ffffff;
-  --surface: #0f172a;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-strong: #3b82f6;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --muted: #475569;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
 }
 
 @theme inline {
@@ -17,41 +17,38 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #050811;
-  color: #ffffff;
+  background-color: #f8fafc;
+  color: #0f172a;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 .bg-grid-pattern {
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 .text-gradient-brand {
-  background: linear-gradient(90deg, #22d3ee 0%, #3b82f6 50%, #a855f7 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #2563eb;
 }
 
 .btn-gradient-brand {
-  background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 52%, #7c3aed 100%);
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+  background-color: #2563eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn-gradient-brand:hover {
-  box-shadow: 0 0 32px rgba(124, 58, 237, 0.55);
-  filter: brightness(1.08);
+  background-color: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
 }
 
 .hero-cosmic-bg {
   background:
-    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.22), transparent 45%),
-    radial-gradient(circle at 82% 25%, rgba(124, 58, 237, 0.22), transparent 45%),
-    #050811;
+    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.05), transparent 45%),
+    radial-gradient(circle at 85% 25%, rgba(5, 150, 105, 0.04), transparent 40%),
+    #ffffff;
 }

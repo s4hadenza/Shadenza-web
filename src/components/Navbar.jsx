@@ -12,7 +12,6 @@ const navLinks = [
   { href: "/internships", label: "Internships" },
   { href: "/jobs", label: "Jobs", badge: "Soon" },
   { href: "/freelance", label: "Freelance", badge: "Soon" },
-  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -21,8 +20,8 @@ export default function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
-      <div className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/10 bg-[#070b16]/85 px-4 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
           <Image
@@ -30,9 +29,9 @@ export default function Navbar() {
             alt="SHADENZA logo"
             width={36}
             height={36}
-            className="h-9 w-9 rounded-lg border border-white/15 object-cover shadow-md shadow-purple-500/20"
+            className="h-9 w-9 rounded-lg border border-slate-200 object-cover shadow-xs"
           />
-          <span className="text-base font-bold tracking-wider text-white group-hover:text-sky-400 transition-colors sm:text-lg">
+          <span className="text-base font-bold tracking-wider text-slate-900 group-hover:text-blue-600 transition-colors sm:text-lg">
             SHADENZA
           </span>
         </Link>
@@ -46,17 +45,17 @@ export default function Navbar() {
                 key={link.href}
                 href={link.href}
                 className={`relative inline-flex items-center gap-1.5 py-1 text-sm font-medium transition-colors ${
-                  active ? "text-white" : "text-slate-300 hover:text-white"
+                  active ? "text-blue-600 font-semibold" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <span>{link.label}</span>
                 {link.badge && (
-                  <span className="rounded-full bg-indigo-500/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-300">
+                  <span className="rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
                     {link.badge}
                   </span>
                 )}
                 {active && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-500 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+                  <span className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-blue-600" />
                 )}
               </Link>
             );
@@ -64,17 +63,17 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop Role Portals */}
-        <div className="hidden items-center gap-2.5 border-l border-white/10 pl-4 lg:flex">
+        <div className="hidden items-center gap-2.5 border-l border-slate-200 pl-4 lg:flex">
           <Link
             href="/student/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-slate-200 transition-all hover:border-sky-400/50 hover:bg-sky-500/10 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
-            <GraduationCap className="h-3.5 w-3.5 text-sky-400" />
+            <GraduationCap className="h-3.5 w-3.5 text-blue-600" />
             <span>Students</span>
           </Link>
           <Link
             href="/organization/login"
-            className="btn-gradient-brand group inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-white transition-all"
+            className="group inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-blue-700"
           >
             <Building2 className="h-3.5 w-3.5" />
             <span>Organizations</span>
@@ -87,7 +86,7 @@ export default function Navbar() {
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle navigation menu"
-          className="inline-flex items-center justify-center rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/5 hover:text-white lg:hidden"
+          className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -95,8 +94,8 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/10 bg-[#070b16]/95 p-4 shadow-2xl backdrop-blur-xl lg:hidden">
-          <nav className="flex flex-col space-y-2">
+        <div className="border-t border-slate-200 bg-white px-4 py-4 shadow-lg lg:hidden">
+          <nav className="mx-auto flex max-w-7xl flex-col space-y-1.5">
             {navLinks.map((link) => {
               const active = pathname === link.href;
               return (
@@ -106,32 +105,32 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium ${
                     active
-                      ? "bg-sky-500/15 text-sky-300"
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      ? "bg-blue-50 text-blue-700 font-semibold"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
                   <span>{link.label}</span>
                   {link.badge && (
-                    <span className="rounded-full bg-indigo-500/25 px-2 py-0.5 text-[10px] font-semibold uppercase text-indigo-300">
+                    <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-700">
                       {link.badge}
                     </span>
                   )}
                 </Link>
               );
             })}
-            <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-3">
+            <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3">
               <Link
                 href="/student/login"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white"
+                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               >
-                <GraduationCap className="h-4 w-4 text-sky-400" />
+                <GraduationCap className="h-4 w-4 text-blue-600" />
                 Students
               </Link>
               <Link
                 href="/organization/login"
                 onClick={() => setMobileOpen(false)}
-                className="btn-gradient-brand flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white"
+                className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 <Building2 className="h-4 w-4" />
                 Organizations

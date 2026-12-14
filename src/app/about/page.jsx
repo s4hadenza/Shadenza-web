@@ -28,41 +28,41 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="bg-[#050811] py-16 text-white">
+    <div className="min-h-[80vh] bg-[#F8FAFC] py-12 text-slate-900 sm:py-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+        <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
           ABOUT SHADENZA
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
           Talent deserves real opportunities.
         </h1>
-        <p className="mt-4 max-w-2xl text-base text-slate-400">
+        <p className="mt-4 max-w-2xl text-sm text-slate-600 sm:text-base">
           We&apos;re building the career platform we wished existed — honest,
           focused, and made for the next generation of talent.
         </p>
 
         {/* Mission & Vision */}
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-7">
-            <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+        <div className="mt-10 grid grid-cols-1 gap-6 md:mt-12 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-7">
+            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
               OUR MISSION
             </p>
-            <h2 className="mt-2 text-xl font-bold text-white">
+            <h2 className="mt-2 text-xl font-bold text-slate-900">
               Trustworthy opportunities for every student
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
               To make it simple for every student to find genuine internships
               from verified organizations that match their skills and potential.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-7">
-            <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-7">
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
               OUR VISION
             </p>
-            <h2 className="mt-2 text-xl font-bold text-white">
+            <h2 className="mt-2 text-xl font-bold text-slate-900">
               Skills over connections
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
               A world where talent — not personal connections — decides who gets
               the chance to learn, work, and grow.
             </p>
@@ -70,31 +70,31 @@ export default function AboutPage() {
         </div>
 
         {/* Values */}
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold text-white">Our Values</h2>
+        <div className="mt-12 sm:mt-16">
+          <h2 className="text-2xl font-bold text-slate-900">Our Values</h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
             {values.map((v) => (
               <div
                 key={v.title}
-                className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-6"
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
               >
-                <h3 className="text-lg font-semibold text-white">{v.title}</h3>
-                <p className="mt-2 text-sm text-slate-400">{v.desc}</p>
+                <h3 className="text-lg font-semibold text-slate-900">{v.title}</h3>
+                <p className="mt-2 text-sm text-slate-600">{v.desc}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-14 flex flex-wrap gap-4">
+        <div className="mt-12 flex flex-col gap-3 sm:mt-14 sm:flex-row sm:gap-4">
           <Link
             href="/how-it-works"
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 px-6 py-3 text-sm font-semibold text-white hover:brightness-110"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
           >
             See How It Works <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/contact"
-            className="rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-200 hover:bg-white/10"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
           >
             Get in touch
           </Link>

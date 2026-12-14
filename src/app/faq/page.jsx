@@ -24,22 +24,22 @@ const faqs = [
 
 export default function FaqPage() {
   return (
-    <div className="min-h-[75vh] bg-[#050811] py-16 text-white">
+    <div className="min-h-[75vh] bg-[#F8FAFC] py-12 text-slate-900 sm:py-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+        <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
           FAQ
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold text-white sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">
           Frequently Asked Questions
         </h1>
-        <div className="mt-10 space-y-4">
+        <div className="mt-8 space-y-4 sm:mt-10">
           {faqs.map((item) => (
             <div
               key={item.q}
-              className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-6"
+              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
             >
-              <h2 className="text-base font-semibold text-white">{item.q}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              <h2 className="text-base font-bold text-slate-900">{item.q}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {item.a}
               </p>
             </div>

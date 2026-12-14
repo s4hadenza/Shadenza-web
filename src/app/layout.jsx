@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -42,8 +43,14 @@ export default function RootLayout({ children }) {
       data-scroll-behavior="smooth"
       className={`${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#050811] text-white">
-        <Navbar />
+      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-slate-900">
+        <Suspense
+          fallback={
+            <div className="h-[61px] border-b border-slate-200 bg-white" />
+          }
+        >
+          <Navbar />
+        </Suspense>
         <main className="flex-1">{children}</main>
         <Footer />
       </body>
