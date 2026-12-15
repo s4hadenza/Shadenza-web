@@ -14,6 +14,7 @@ import {
   User,
 } from "lucide-react";
 import GoogleIcon from "@/components/GoogleIcon";
+import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 
 export default function OrganizationLoginPage() {
@@ -32,6 +33,7 @@ export default function OrganizationLoginPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const handleGoogleLogin = () => {
     setError(
@@ -74,7 +76,11 @@ export default function OrganizationLoginPage() {
         }
         router.push("/dashboard/organization");
       } catch (err) {
-        setError(err?.message || "Unable to sign in. Please check your credentials.");
+        if (isAccountNotFoundError(err)) {
+          setShowRegisterModal(true);
+        } else {
+          setError(err?.message || "Unable to sign in. Please check your credentials.");
+        }
       } finally {
         setLoading(false);
       }
@@ -458,6 +464,27 @@ export default function OrganizationLoginPage() {
           </p>
         </div>
       </div>
+
+      <AccountNotFoundModal
+        open={showRegisterModal}
+        email={email.trim()}
+        title="Organization Account Not Found"
+        ctaLabel="Register Organization"
+        description={
+          <>
+            No organization account is registered yet for{" "}
+            <span className="font-semibold text-slate-900">{email.trim() || "this email"}</span>.
+            Please register your organization first and complete email verification.
+          </>
+        }
+        onConfirm={() => {
+          setShowRegisterModal(false);
+          setAuthMode("signup");
+          setError("");
+          setInfo("Fill in your full name and organization details below to register.");
+        }}
+        onClose={() => setShowRegisterModal(false)}
+      />
     </div>
   );
 }

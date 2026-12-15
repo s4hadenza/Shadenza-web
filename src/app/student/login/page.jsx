@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, GraduationCap, KeyRound, Lock, Mail, User } from "lucide-react";
 import GoogleIcon from "@/components/GoogleIcon";
+import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, validatePasswordStrength } from "@/lib/api";
 
 export default function StudentLoginPage() {
@@ -19,6 +20,7 @@ export default function StudentLoginPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const handleGoogleLogin = () => {
     setError(
@@ -61,7 +63,11 @@ export default function StudentLoginPage() {
         }
         router.push("/dashboard/student");
       } catch (err) {
-        setError(err?.message || "Unable to sign in. Please check your credentials.");
+        if (isAccountNotFoundError(err)) {
+          setShowRegisterModal(true);
+        } else {
+          setError(err?.message || "Unable to sign in. Please check your credentials.");
+        }
       } finally {
         setLoading(false);
       }
@@ -379,6 +385,27 @@ export default function StudentLoginPage() {
           </p>
         </div>
       </div>
+
+      <AccountNotFoundModal
+        open={showRegisterModal}
+        email={email.trim()}
+        title="Account Not Found"
+        ctaLabel="Create Student Account"
+        description={
+          <>
+            No student account is registered yet for{" "}
+            <span className="font-semibold text-slate-900">{email.trim() || "this email"}</span>.
+            Create your account first, verify your email OTP, and then sign in.
+          </>
+        }
+        onConfirm={() => {
+          setShowRegisterModal(false);
+          setAuthMode("signup");
+          setError("");
+          setInfo("Please enter your full name to create your student account.");
+        }}
+        onClose={() => setShowRegisterModal(false)}
+      />
     </div>
   );
 }
