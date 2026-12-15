@@ -140,7 +140,7 @@ const initialPosts = [
       "Optimize SQL queries and schema migrations",
       "Write unit tests and API documentation",
     ],
-    status: "Pending Admin Approval",
+    status: "Published",
     applicantsCount: 0,
   },
 ];
@@ -284,12 +284,12 @@ export default function OrganizationDashboardPage() {
     }
     setFormError("");
     const payload = buildPostPayload();
-    // TODO(backend): POST /api/internships with payload (saved with status = "Pending Admin Approval")
+    // TODO(backend): POST /api/internships with payload (published immediately for verified organizations)
     setPosts([
       {
         id: String(Date.now()),
         ...payload,
-        status: "Pending Admin Approval",
+        status: "Published",
         applicantsCount: 0,
       },
       ...posts,
@@ -298,7 +298,7 @@ export default function OrganizationDashboardPage() {
     setSkillInput("");
     setTab("internships");
     setSubmitBanner(
-      `"${payload.title}" submitted for Admin approval! It stays here in My Internships and will go live for students once approved.`
+      `"${payload.title}" is now published and live for students!`
     );
     setTimeout(() => setSubmitBanner(""), 6000);
   };
@@ -621,7 +621,7 @@ export default function OrganizationDashboardPage() {
                     Post New Internship
                   </h2>
                   <p className="mt-1 text-xs text-slate-600">
-                    Fill in complete role details so students see everything clearly. New posts require Admin approval before going live publicly.
+                    Fill in complete role details so students see everything clearly. Verified organizations can publish internships immediately.
                   </p>
                 </div>
                 <button
@@ -1021,7 +1021,7 @@ export default function OrganizationDashboardPage() {
                   type="submit"
                   className="w-full rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 sm:w-auto"
                 >
-                  Submit for Admin Approval
+                  Publish Internship
                 </button>
               </div>
             </form>

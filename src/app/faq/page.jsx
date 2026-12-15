@@ -6,7 +6,7 @@ export const metadata = {
 const faqs = [
   {
     q: "Are all internships on SHADENZA verified?",
-    a: "Yes. Every organization is reviewed by our Admin team before their account is activated, and every internship is approved before being published.",
+    a: "Yes. Every organization is reviewed and verified by our Admin team during registration before their account is activated, so students only see opportunities from trusted organizations.",
   },
   {
     q: "Is SHADENZA free for students?",
@@ -18,7 +18,7 @@ const faqs = [
   },
   {
     q: "How do organizations post an internship?",
-    a: "Organizations register on the platform, wait for Admin approval, and then create internship listings from their dashboard.",
+    a: "Organizations register on the platform, get verified once by Admin, and can then publish internship listings directly from their dashboard.",
   },
 ];
 

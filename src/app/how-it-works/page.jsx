@@ -15,8 +15,8 @@ const steps = [
   },
   {
     num: "02",
-    title: "Admin Verifies & Approves",
-    desc: "Our admin team verifies every organization and reviews each internship before it goes live.",
+    title: "Admin Verifies Organization",
+    desc: "Our admin team verifies every organization once during onboarding before they can publish internships.",
   },
   {
     num: "03",
@@ -41,8 +41,8 @@ export default function HowItWorksPage() {
           Simple, verified, and transparent.
         </h1>
         <p className="mt-4 max-w-2xl text-sm text-slate-600 sm:text-base">
-          Every internship on SHADENZA goes through a two-step verification
-          process so students never waste time on fake listings.
+          Every organization on SHADENZA is verified by our Admin team during
+          onboarding so students never waste time on fake listings.
         </p>
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
