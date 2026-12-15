@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Building2, GraduationCap, Menu, X } from "lucide-react";
+import { AUTH_CHANGE_EVENT, authApi, getCachedSession } from "@/lib/api";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -17,7 +18,41 @@ const navLinks = [
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [session, setSession] = useState(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    const syncCached = () => setSession(getCachedSession());
+    const initial = getCachedSession();
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setSession(initial);
+    });
+
+    if (initial?.user) {
+      authApi
+        .me()
+        .then((res) => {
+          if (!cancelled && res?.data?.user) {
+            setSession(res.data);
+          }
+        })
+        .catch(() => {
+          // Session expired or offline — Navbar stays usable
+        });
+    }
+
+    window.addEventListener(AUTH_CHANGE_EVENT, syncCached);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncCached);
+    };
+  }, []);
+
+  const userRole = session?.user?.role;
+  const studentHref = userRole === "student" ? "/dashboard/student" : "/student/login";
+  const orgHref = userRole === "organization" ? "/dashboard/organization" : "/organization/login";
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
@@ -65,18 +100,21 @@ export default function Navbar() {
         {/* Desktop Role Portals */}
         <div className="hidden items-center gap-2.5 border-l border-slate-200 pl-4 lg:flex">
           <Link
-            href="/student/login"
+            href={studentHref}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
             <GraduationCap className="h-3.5 w-3.5 text-blue-600" />
-            <span>Students</span>
+            <span>{userRole === "student" ? "Dashboard" : "Students"}</span>
+            {userRole === "student" && (
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            )}
           </Link>
           <Link
-            href="/organization/login"
+            href={orgHref}
             className="group inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-blue-700"
           >
             <Building2 className="h-3.5 w-3.5" />
-            <span>Organizations</span>
+            <span>{userRole === "organization" ? "Org Dashboard" : "Organizations"}</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -120,20 +158,20 @@ export default function Navbar() {
             })}
             <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3">
               <Link
-                href="/student/login"
+                href={studentHref}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               >
                 <GraduationCap className="h-4 w-4 text-blue-600" />
-                Students
+                {userRole === "student" ? "Student Dashboard" : "Students"}
               </Link>
               <Link
-                href="/organization/login"
+                href={orgHref}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 <Building2 className="h-4 w-4" />
-                Organizations
+                {userRole === "organization" ? "Org Dashboard" : "Organizations"}
               </Link>
             </div>
           </nav>

@@ -5,9 +5,20 @@ import { ExternalLink, Mail, Send } from "lucide-react";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [enquiryType, setEnquiryType] = useState("Hiring partnership");
+  const [message, setMessage] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const subject = encodeURIComponent(`[SHADENZA ${enquiryType}] Enquiry from ${name.trim()}`);
+    const body = encodeURIComponent(
+      `Name: ${name.trim()}\nEmail: ${email.trim()}\nTopic: ${enquiryType}\n\nMessage:\n${message.trim()}`
+    );
+    if (typeof window !== "undefined") {
+      window.location.href = `mailto:s4hadenza@gmail.com?subject=${subject}&body=${body}`;
+    }
     setSubmitted(true);
   };
 
@@ -71,12 +82,25 @@ export default function ContactPage() {
             {submitted ? (
               <div className="py-12 text-center">
                 <h2 className="text-xl font-bold text-slate-900">
-                  Enquiry Received!
+                  Enquiry Draft Ready!
                 </h2>
                 <p className="mt-2 text-sm text-slate-600">
-                  Thank you for reaching out. Our team will get back to you
-                  shortly.
+                  We&apos;ve opened your email app addressed to{" "}
+                  <a
+                    href="mailto:s4hadenza@gmail.com"
+                    className="font-semibold text-blue-600 underline"
+                  >
+                    s4hadenza@gmail.com
+                  </a>
+                  . Send the email there and our team will reply shortly.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Edit Enquiry
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -87,6 +111,8 @@ export default function ContactPage() {
                   <input
                     required
                     type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     placeholder="Your name"
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
@@ -98,6 +124,8 @@ export default function ContactPage() {
                   <input
                     required
                     type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@organization.com"
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
@@ -106,7 +134,11 @@ export default function ContactPage() {
                   <label className="block text-xs font-medium text-slate-700">
                     Enquiry type
                   </label>
-                  <select className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select
+                    value={enquiryType}
+                    onChange={(e) => setEnquiryType(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  >
                     <option>Hiring partnership</option>
                     <option>University / college collaboration</option>
                     <option>Community partnership</option>
@@ -120,6 +152,8 @@ export default function ContactPage() {
                   <textarea
                     required
                     rows={4}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell us how you'd like to collaborate..."
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />

@@ -1,28 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { authApi, validatePasswordStrength } from "@/lib/api";
 import { ArrowRight, CheckCircle2, KeyRound, Lock } from "lucide-react";
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
+  const searchParams = useSearchParams();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    setError("");
+    const pwdErr = validatePasswordStrength(password);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
     }
-    setError("");
-    // TODO(backend): POST /api/auth/reset-password with token/otp + new password
-    setDone(true);
+
+    const tokenFromUrl = searchParams.get("token") || "";
+    let storedCtx = null;
+    if (typeof window !== "undefined") {
+      try {
+        storedCtx = JSON.parse(window.sessionStorage.getItem("shadenza_reset_ctx") || "null");
+      } catch {
+        storedCtx = null;
+      }
+    }
+
+    const resetToken = tokenFromUrl || storedCtx?.resetToken || "";
+    if (!resetToken) {
+      setError("Reset session expired or invalid. Please request a new password reset OTP from the login page.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authApi.resetPassword({
+        token: resetToken,
+        newPassword: password,
+      });
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem("shadenza_reset_ctx");
+      }
+      setDone(true);
+    } catch (err) {
+      setError(err?.message || "Could not reset password. Please request a new OTP.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -56,7 +91,7 @@ export default function ResetPasswordPage() {
                 Set New Password
               </h1>
               <p className="mt-1.5 text-xs text-slate-600">
-                Choose a strong password (minimum 8 characters)
+                Choose a strong password (min 8 chars, uppercase, lowercase & number)
               </p>
             </div>
 
@@ -103,9 +138,10 @@ export default function ResetPasswordPage() {
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60"
               >
-                <span>Update Password</span>
+                <span>{loading ? "Updating..." : "Update Password"}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
@@ -113,5 +149,13 @@ export default function ResetPasswordPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[82vh] bg-[#F8FAFC]" />}>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

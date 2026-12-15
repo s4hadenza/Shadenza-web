@@ -11,64 +11,117 @@ import {
   Lock,
   Mail,
   Upload,
+  User,
 } from "lucide-react";
 import GoogleIcon from "@/components/GoogleIcon";
+import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 
 export default function OrganizationLoginPage() {
   const router = useRouter();
   // login | signup | forgot | otp
   const [authMode, setAuthMode] = useState("login");
   const [otpPurpose, setOtpPurpose] = useState("signup");
+  const [fullName, setFullName] = useState("");
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [password, setPassword] = useState("");
   const [docName, setDocName] = useState("");
+  const [docFile, setDocFile] = useState(null);
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-
-  const completeOrgLogin = () => {
-    const demoUser = {
-      role: "organization",
-      name: orgName || "NovaTech Labs",
-      email: email || "hr@novatech.com",
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem("shadenza_demo_user", JSON.stringify(demoUser));
-    }
-    router.push("/dashboard/organization");
-  };
+  const [info, setInfo] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleGoogleLogin = () => {
-    // TODO(backend): Redirect to /api/auth/google?role=organization
-    completeOrgLogin();
+    setError(
+      "Google Sign-In requires Google OAuth Client ID setup. Please sign in with your work email and password below."
+    );
   };
 
-  const handleSubmit = (e) => {
+  const handleResendOtp = async () => {
+    if (!email.trim() || loading) return;
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      if (otpPurpose === "forgot") {
+        await authApi.forgotPassword({ email: email.trim() });
+      } else {
+        await authApi.resendOtp({ email: email.trim() });
+      }
+      setInfo(`A fresh 6-digit OTP has been sent to ${email.trim()}.`);
+    } catch (err) {
+      setError(err?.message || "Could not resend OTP right now.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setInfo("");
 
     if (authMode === "login") {
-      // TODO(backend): POST /api/auth/login { email, password, role: "organization" }
-      completeOrgLogin();
+      setLoading(true);
+      try {
+        const res = await authApi.login({ email: email.trim(), password });
+        const role = res?.data?.user?.role;
+        if (role === "student") {
+          router.push("/dashboard/student");
+          return;
+        }
+        router.push("/dashboard/organization");
+      } catch (err) {
+        setError(err?.message || "Unable to sign in. Please check your credentials.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     if (authMode === "signup") {
-      if (password.length < 6) {
-        setError("Password must be at least 6 characters.");
+      const pwdErr = validatePasswordStrength(password);
+      if (pwdErr) {
+        setError(pwdErr);
         return;
       }
-      // TODO(backend): POST /api/auth/register { orgName, website, email, password, docName, role: "organization" }
-      setOtpPurpose("signup");
-      setAuthMode("otp");
+      setLoading(true);
+      try {
+        await authApi.registerOrganization({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          password,
+          organizationName: orgName.trim(),
+          website: website.trim() ? website.trim() : null,
+          role: "organization",
+        });
+        setOtpPurpose("signup");
+        setOtp("");
+        setInfo("Organization submitted! Check your work email for the 6-digit verification OTP.");
+        setAuthMode("otp");
+      } catch (err) {
+        setError(err?.message || "Organization registration failed.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     if (authMode === "forgot") {
-      // TODO(backend): POST /api/auth/forgot-password { email }
-      setOtpPurpose("forgot");
-      setAuthMode("otp");
+      setLoading(true);
+      try {
+        await authApi.forgotPassword({ email: email.trim() });
+        setOtpPurpose("forgot");
+        setOtp("");
+        setInfo("If an account exists for this work email, a 6-digit reset OTP has been sent.");
+        setAuthMode("otp");
+      } catch (err) {
+        setError(err?.message || "Could not process forgot password request.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -77,11 +130,45 @@ export default function OrganizationLoginPage() {
         setError("Please enter the 6-digit OTP sent to your work email.");
         return;
       }
-      // TODO(backend): POST /api/auth/verify-otp { email, otp, purpose: otpPurpose }
-      if (otpPurpose === "forgot") {
-        router.push("/reset-password");
-      } else {
-        completeOrgLogin();
+      setLoading(true);
+      try {
+        if (otpPurpose === "forgot") {
+          const res = await authApi.verifyResetOtp({
+            email: email.trim(),
+            otp: otp.trim(),
+          });
+          const resetToken = res?.data?.resetToken;
+          if (typeof window !== "undefined" && resetToken) {
+            window.sessionStorage.setItem(
+              "shadenza_reset_ctx",
+              JSON.stringify({ resetToken, email: email.trim() })
+            );
+          }
+          router.push(`/reset-password?token=${encodeURIComponent(resetToken || "")}`);
+          return;
+        }
+
+        await authApi.verifyEmail({ email: email.trim(), otp: otp.trim() });
+
+        if (password) {
+          await authApi.login({ email: email.trim(), password });
+          if (docFile) {
+            try {
+              await organizationApi.uploadVerificationDoc(docFile);
+            } catch {
+              // Organization can still access dashboard and re-upload doc if needed
+            }
+          }
+          router.push("/dashboard/organization");
+          return;
+        }
+
+        setInfo("Work email verified! Please sign in to access your Organization Dashboard.");
+        setAuthMode("login");
+      } catch (err) {
+        setError(err?.message || "OTP verification failed. Please retry.");
+      } finally {
+        setLoading(false);
       }
     }
   };
@@ -133,6 +220,23 @@ export default function OrganizationLoginPage() {
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {authMode === "signup" && (
             <>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Your Full Name *
+                </label>
+                <div className="relative mt-1.5">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    required
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Priya Mehta"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-slate-700">
                   Organization Name *
@@ -218,6 +322,11 @@ export default function OrganizationLoginPage() {
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
+              {authMode === "signup" && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Min 8 characters with uppercase, lowercase, and a number.
+                </p>
+              )}
             </div>
           )}
 
@@ -237,9 +346,11 @@ export default function OrganizationLoginPage() {
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={(e) =>
-                    setDocName(e.target.files?.[0]?.name || "")
-                  }
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0] || null;
+                    setDocFile(selected);
+                    setDocName(selected?.name || "");
+                  }}
                   className="hidden"
                 />
               </label>
@@ -248,9 +359,19 @@ export default function OrganizationLoginPage() {
 
           {authMode === "otp" && (
             <div>
-              <label className="block text-xs font-medium text-slate-700">
-                6-Digit OTP Code
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-medium text-slate-700">
+                  6-Digit OTP Code
+                </label>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleResendOtp}
+                  className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50"
+                >
+                  Resend OTP
+                </button>
+              </div>
               <div className="relative mt-1.5">
                 <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -267,6 +388,12 @@ export default function OrganizationLoginPage() {
             </div>
           )}
 
+          {info && (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+              {info}
+            </p>
+          )}
+
           {error && (
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
               {error}
@@ -275,10 +402,13 @@ export default function OrganizationLoginPage() {
 
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span>
-              {authMode === "otp"
+              {loading
+                ? "Please wait..."
+                : authMode === "otp"
                 ? "Verify OTP & Continue"
                 : authMode === "forgot"
                 ? "Send OTP to Work Email"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -15,8 +15,16 @@ import {
   X,
 } from "lucide-react";
 import { sampleInternships } from "@/data/internships";
+import {
+  AUTH_CHANGE_EVENT,
+  getCachedSession,
+  internshipApi,
+  normalizeInternship,
+} from "@/lib/api";
 import SearchableFilter from "@/components/SearchableFilter";
 import InternshipActions from "@/components/InternshipActions";
+
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
 const categories = ["All", "Engineering", "Design", "Marketing", "Data & AI"];
 const modes = ["All", "Remote", "Hybrid", "On-site"];
@@ -74,6 +82,10 @@ function parseDurationMonths(durationStr = "") {
 }
 
 export default function InternshipsPage() {
+  const [internships, setInternships] = useState(sampleInternships);
+  const [usingSamplePreview, setUsingSamplePreview] = useState(true);
+  const [loadingList, setLoadingList] = useState(true);
+  const [saveNotice, setSaveNotice] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [mode, setMode] = useState("All");
@@ -86,14 +98,77 @@ export default function InternshipsPage() {
   const [selectedId, setSelectedId] = useState(sampleInternships[0]?.id ?? null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInternships() {
+      setLoadingList(true);
+      try {
+        const res = await internshipApi.listPublic({ limit: 50 });
+        const rawItems = Array.isArray(res?.data?.internships)
+          ? res.data.internships
+          : [];
+        const live = rawItems.map(normalizeInternship).filter(Boolean);
+        if (!cancelled && live.length > 0) {
+          setInternships(live);
+          setSelectedId(live[0].id);
+          setUsingSamplePreview(false);
+        }
+      } catch {
+        // Keep sample preview internships gracefully if offline or waking up
+      } finally {
+        if (!cancelled) setLoadingList(false);
+      }
+    }
+
+    async function loadSaved() {
+      const session = getCachedSession();
+      if (session?.user?.role !== "student") {
+        setSavedIds([]);
+        return;
+      }
+      try {
+        const res = await internshipApi.listSaved({ limit: 50 });
+        const rawSaved = Array.isArray(res?.data?.internships)
+          ? res.data.internships
+          : Array.isArray(res?.data?.savedInternships)
+          ? res.data.savedInternships
+          : [];
+        const ids = rawSaved
+          .map((entry) =>
+            String(
+              entry?.internship?.id ||
+                entry?.internship?._id ||
+                entry?.id ||
+                entry?._id ||
+                ""
+            )
+          )
+          .filter(Boolean);
+        if (!cancelled) setSavedIds(ids);
+      } catch {
+        // Ignore if session expired
+      }
+    }
+
+    loadInternships();
+    loadSaved();
+
+    window.addEventListener(AUTH_CHANGE_EVENT, loadSaved);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(AUTH_CHANGE_EVENT, loadSaved);
+    };
+  }, []);
+
   const locations = useMemo(
-    () => ["All", ...new Set(sampleInternships.map((i) => i.location))],
-    []
+    () => ["All", ...new Set(internships.map((i) => i.location).filter(Boolean))],
+    [internships]
   );
 
   const skills = useMemo(() => {
     const merged = [
-      ...sampleInternships.flatMap((i) => i.skills),
+      ...internships.flatMap((i) => i.skills || []),
       ...curatedSkills,
       ...selectedSkills,
     ];
@@ -107,7 +182,7 @@ export default function InternshipsPage() {
       }
     }
     return unique;
-  }, [selectedSkills]);
+  }, [internships, selectedSkills]);
 
   const addSkillTag = (rawSkill) => {
     const clean = rawSkill.trim();
@@ -125,7 +200,7 @@ export default function InternshipsPage() {
   };
 
   const filtered = useMemo(() => {
-    const matches = sampleInternships
+    const matches = internships
       .map((item) => {
         const q = search.trim().toLowerCase();
         const matchesSearch =
@@ -187,6 +262,7 @@ export default function InternshipsPage() {
 
     return matches.map((entry) => entry.item);
   }, [
+    internships,
     search,
     category,
     mode,
@@ -201,9 +277,39 @@ export default function InternshipsPage() {
     [filtered, selectedId]
   );
 
-  const toggleSave = (id) => {
+  const toggleSave = async (id) => {
+    setSaveNotice("");
+    const wasSaved = savedIds.includes(id);
+
+    if (OBJECT_ID_REGEX.test(String(id))) {
+      const session = getCachedSession();
+      if (session?.user?.role !== "student") {
+        setSaveNotice("Sign in as a Student to save internships to your dashboard.");
+        setTimeout(() => setSaveNotice(""), 4000);
+        return;
+      }
+
+      setSavedIds((prev) =>
+        wasSaved ? prev.filter((item) => item !== id) : [...prev, id]
+      );
+      try {
+        if (wasSaved) {
+          await internshipApi.unsave(id);
+        } else {
+          await internshipApi.save(id);
+        }
+      } catch (err) {
+        setSavedIds((prev) =>
+          wasSaved ? [...prev, id] : prev.filter((item) => item !== id)
+        );
+        setSaveNotice(err?.message || "Could not update saved internships.");
+        setTimeout(() => setSaveNotice(""), 4000);
+      }
+      return;
+    }
+
     setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      wasSaved ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
@@ -512,6 +618,18 @@ export default function InternshipsPage() {
               )}
             </div>
 
+            {saveNotice && (
+              <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
+                {saveNotice}
+              </div>
+            )}
+
+            {!loadingList && usingSamplePreview && (
+              <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs text-blue-800">
+                Showing sample preview internships until organizations publish live roles.
+              </div>
+            )}
+
             {filtered.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-2xs">
                 <p className="text-base font-bold text-slate-900">
@@ -766,6 +884,7 @@ export default function InternshipsPage() {
                 <div className="mt-6 border-t border-slate-200 pt-5">
                   <InternshipActions
                     key={selectedInternship.id}
+                    internshipId={selectedInternship.id}
                     internshipTitle={selectedInternship.title}
                     organization={selectedInternship.organization}
                     screeningQuestion={selectedInternship.screeningQuestion}

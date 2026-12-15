@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { applicationApi, reportApi, studentApi } from "@/lib/api";
 import { CheckCircle2, FileText, Flag, Trash2, Upload, X } from "lucide-react";
 
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+
 export default function InternshipActions({
+  internshipId,
   internshipTitle,
   organization,
   screeningQuestion,
@@ -13,38 +18,111 @@ export default function InternshipActions({
   const [reported, setReported] = useState(false);
   const [resumeUrl, setResumeUrl] = useState("");
   const [resumeFile, setResumeFile] = useState(null);
+  const [coverNote, setCoverNote] = useState("");
   const [applyError, setApplyError] = useState("");
+  const [submittingApply, setSubmittingApply] = useState(false);
+
+  const [reportReason, setReportReason] = useState("Misleading or fake listing");
+  const [reportDescription, setReportDescription] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
 
   const handleResumeChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isPdf =
+      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setApplyError("Please upload a valid PDF resume (.pdf, max 5 MB).");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       setApplyError("Resume file must be under 5 MB.");
       return;
     }
     setApplyError("");
-    // TODO(backend): Upload applicant resume file to Supabase Storage on submit
     setResumeFile({
+      rawFile: file,
       name: file.name,
       sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
     });
   };
 
-  const handleApply = (e) => {
+  const handleApply = async (e) => {
     e.preventDefault();
-    if (!resumeFile && !resumeUrl.trim()) {
-      setApplyError("Please upload your Resume (PDF/DOC) or provide a Portfolio/Resume link.");
+    setApplyError("");
+
+    if (!internshipId || !OBJECT_ID_REGEX.test(String(internshipId))) {
+      setApplyError(
+        "This is a sample preview listing. Live applications open as soon as organizations publish internships."
+      );
       return;
     }
-    setApplyError("");
-    setApplied(true);
-    setModal(null);
+
+    if (!resumeFile?.rawFile && !resumeUrl.trim()) {
+      setApplyError(
+        "Please upload your PDF Resume or provide a Portfolio/Resume link."
+      );
+      return;
+    }
+
+    setSubmittingApply(true);
+    try {
+      let finalResumeUrl = resumeUrl.trim();
+      if (resumeFile?.rawFile) {
+        const uploadRes = await studentApi.uploadResume(resumeFile.rawFile);
+        finalResumeUrl = uploadRes?.data?.profile?.resumeUrl || finalResumeUrl;
+      }
+
+      await applicationApi.submit({
+        internshipId: String(internshipId),
+        coverNote: coverNote.trim(),
+        ...(finalResumeUrl ? { resumeUrl: finalResumeUrl } : {}),
+      });
+
+      setApplied(true);
+      setModal(null);
+    } catch (err) {
+      if (err?.status === 401) {
+        setApplyError(
+          "Please sign in with your Student account before applying."
+        );
+      } else {
+        setApplyError(err?.message || "Failed to submit application.");
+      }
+    } finally {
+      setSubmittingApply(false);
+    }
   };
 
-  const handleReport = (e) => {
+  const handleReport = async (e) => {
     e.preventDefault();
-    setReported(true);
-    setModal(null);
+    setReportError("");
+
+    if (!internshipId || !OBJECT_ID_REGEX.test(String(internshipId))) {
+      setReportError("Sample preview listings cannot be reported.");
+      return;
+    }
+
+    setSubmittingReport(true);
+    try {
+      await reportApi.create({
+        targetType: "internship",
+        targetId: String(internshipId),
+        reason: reportReason,
+        description: reportDescription.trim(),
+      });
+      setReported(true);
+      setModal(null);
+    } catch (err) {
+      if (err?.status === 401) {
+        setReportError("Please sign in with your Student account to submit a report.");
+      } else {
+        setReportError(err?.message || "Could not submit report right now.");
+      }
+    } finally {
+      setSubmittingReport(false);
+    }
   };
 
   return (
@@ -52,7 +130,10 @@ export default function InternshipActions({
       <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
         <button
           type="button"
-          onClick={() => setModal("report")}
+          onClick={() => {
+            setReportError("");
+            setModal("report");
+          }}
           disabled={reported}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-60 sm:flex-none"
         >
@@ -67,7 +148,10 @@ export default function InternshipActions({
         ) : (
           <button
             type="button"
-            onClick={() => setModal("apply")}
+            onClick={() => {
+              setApplyError("");
+              setModal("apply");
+            }}
             className="flex-1 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 sm:flex-none"
           >
             Apply Now
@@ -103,7 +187,7 @@ export default function InternshipActions({
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700">
-                    Upload Resume (PDF, DOC, DOCX)
+                    Upload Resume (PDF only)
                   </label>
                   {resumeFile ? (
                     <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
@@ -124,11 +208,11 @@ export default function InternshipActions({
                     </div>
                   ) : (
                     <label className="mt-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-3 text-xs text-slate-600 transition-colors hover:border-blue-500 hover:bg-blue-50/40">
-                      <span>Upload PDF / DOC / DOCX (Max 5 MB)</span>
+                      <span>Upload PDF Resume (Max 5 MB)</span>
                       <Upload className="h-4 w-4 shrink-0 text-blue-600" />
                       <input
                         type="file"
-                        accept=".pdf,.doc,.docx"
+                        accept=".pdf,application/pdf"
                         onChange={handleResumeChange}
                         className="hidden"
                       />
@@ -156,20 +240,31 @@ export default function InternshipActions({
                   <textarea
                     required
                     rows={3}
+                    value={coverNote}
+                    onChange={(e) => setCoverNote(e.target.value)}
                     placeholder="Write your response clearly..."
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
                 {applyError && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-                    {applyError}
-                  </p>
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                    <p>{applyError}</p>
+                    {applyError.toLowerCase().includes("sign in") && (
+                      <Link
+                        href="/student/login"
+                        className="mt-1 inline-block font-semibold text-blue-700 underline"
+                      >
+                        Go to Student Sign In →
+                      </Link>
+                    )}
+                  </div>
                 )}
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                  disabled={submittingApply}
+                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60"
                 >
-                  Submit Application
+                  {submittingApply ? "Submitting Application..." : "Submit Application"}
                 </button>
               </form>
             ) : (
@@ -178,7 +273,11 @@ export default function InternshipActions({
                   <label className="block text-xs font-medium text-slate-700">
                     Reason for reporting *
                   </label>
-                  <select className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  >
                     <option>Misleading or fake listing</option>
                     <option>Asking for money / registration fee</option>
                     <option>Inappropriate content</option>
@@ -191,15 +290,23 @@ export default function InternshipActions({
                   </label>
                   <textarea
                     rows={3}
+                    value={reportDescription}
+                    onChange={(e) => setReportDescription(e.target.value)}
                     placeholder="Share any details for our Admin team..."
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
+                {reportError && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                    {reportError}
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-700"
+                  disabled={submittingReport}
+                  className="w-full rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:opacity-60"
                 >
-                  Submit Report to Admin
+                  {submittingReport ? "Submitting Report..." : "Submit Report to Admin"}
                 </button>
               </form>
             )}

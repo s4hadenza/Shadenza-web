@@ -1,7 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  applicationApi,
+  authApi,
+  defaultFutureDeadlineIso,
+  formatDeadlineLabel,
+  internshipApi,
+  normalizeInternship,
+  organizationApi,
+  parseDurationMonths,
+  parseStipendInput,
+  sanitizeListItems,
+  toBackendWorkMode,
+} from "@/lib/api";
 import {
   AlertCircle,
   Briefcase,
@@ -82,125 +96,162 @@ const EMPTY_FORM = {
   screeningQuestion: "",
 };
 
-const initialPosts = [
-  {
-    id: "1",
-    title: "Frontend Developer Intern (React / Next.js)",
-    category: "Engineering",
-    mode: "Remote",
-    location: "India (Remote)",
-    openings: 2,
-    commitment: "Full-time",
-    startDate: "Immediate",
-    deadline: "30 Dec 2026",
-    stipendType: "Paid (Fixed)",
-    stipend: "₹12,000 / month",
-    duration: "3 Months",
-    perks: [
-      "Certificate of Completion",
-      "Letter of Recommendation",
-      "Flexible Work Hours",
-      "Pre-Placement Offer (PPO)",
-    ],
-    skills: ["React", "Next.js", "Tailwind CSS", "JavaScript"],
-    eligibility: "Open to B.Tech / BCA / MCA students & 2025–2027 graduates",
-    screeningQuestion:
-      "Share a link to a React or Next.js project you built and explain your role.",
-    description:
-      "Work directly with our product engineering team to build responsive web interfaces, improve performance, and ship real user-facing features.",
-    responsibilities: [
-      "Build reusable UI components in React and Next.js",
-      "Collaborate with designers to implement responsive layouts",
-      "Write clean, maintainable JavaScript code",
-    ],
-    status: "Published",
-    applicantsCount: 14,
-  },
-  {
-    id: "2",
-    title: "Backend Node.js Intern",
-    category: "Engineering",
-    mode: "Hybrid",
-    location: "Bengaluru, India",
-    openings: 1,
-    commitment: "Full-time",
-    startDate: "Within 15 days",
-    deadline: "05 Jan 2027",
-    stipendType: "Paid (Fixed)",
-    stipend: "₹15,000 / month",
-    duration: "3 Months",
-    perks: ["Certificate of Completion", "Pre-Placement Offer (PPO)"],
-    skills: ["Node.js", "PostgreSQL", "REST APIs"],
-    eligibility: "Strong fundamentals in Node.js & SQL databases",
-    screeningQuestion: "Share a backend API project or GitHub repository link.",
-    description:
-      "Help build and scale REST APIs, database queries, and authentication flows for our core SaaS platform.",
-    responsibilities: [
-      "Design and implement clean REST endpoints in Node.js",
-      "Optimize SQL queries and schema migrations",
-      "Write unit tests and API documentation",
-    ],
-    status: "Published",
-    applicantsCount: 0,
-  },
-];
-
-const initialApplicants = [
-  {
-    id: "st-1",
-    name: "Aarav Sharma",
-    role: "Frontend Developer Intern",
-    skills: "React, Next.js, Tailwind",
-    status: "Applied",
-    email: "aarav@college.edu",
-    education: "B.Tech Computer Science, 3rd Year",
-    location: "Bengaluru / Remote",
-    appliedAt: "12 Dec 2026",
-    resumeFileName: "Aarav_Sharma_Resume.pdf",
-    resumeUrl: "https://github.com/aarav-sharma",
-    coverNote:
-      "Built 3 production React & Next.js web apps including a student event portal with Tailwind CSS and REST APIs.",
-    highlights: [
-      "Built responsive UI components in React 19 and Next.js",
-      "Campus Hackathon Finalist — Frontend Lead (2026)",
-      "Open-source contributor to Tailwind UI templates",
-    ],
-  },
-  {
-    id: "st-2",
-    name: "Priya Verma",
-    role: "Frontend Developer Intern",
-    skills: "JavaScript, React, Figma",
-    status: "Shortlisted",
-    email: "priya.v@college.edu",
-    education: "BCA (Hons), Final Year",
-    location: "Pune, India",
-    appliedAt: "10 Dec 2026",
-    resumeFileName: "Priya_Verma_CV.pdf",
-    resumeUrl: "https://dribbble.com/priya-verma",
-    coverNote:
-      "Strong mix of UI/UX prototyping in Figma and implementing clean, accessible React components.",
-    highlights: [
-      "Designed & coded 15+ mobile-first landing pages",
-      "2-month freelance web design project for local startup",
-      "Proficient in Figma Design Systems & JavaScript ES6+",
-    ],
-  },
-];
-
 export default function OrganizationDashboardPage() {
+  const router = useRouter();
   const [tab, setTab] = useState("internships");
-  const [orgApproved, setOrgApproved] = useState(true);
-  const [posts, setPosts] = useState(initialPosts);
-  const [applicants, setApplicants] = useState(initialApplicants);
+  const [loadingDashboard, setLoadingDashboard] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [orgProfile, setOrgProfile] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [applicants, setApplicants] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [skillInput, setSkillInput] = useState("");
   const [formError, setFormError] = useState("");
+  const [creatingPost, setCreatingPost] = useState(false);
   const [submitBanner, setSubmitBanner] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
+  const [editFormError, setEditFormError] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [editSkillInput, setEditSkillInput] = useState("");
   const [previewPost, setPreviewPost] = useState(null);
   const [viewingApplicant, setViewingApplicant] = useState(null);
+
+  const orgStatus = orgProfile?.status || "pending";
+  const orgApproved = orgStatus === "approved";
+
+  const formatPostStatus = (status) => {
+    const s = String(status || "").toLowerCase();
+    if (s === "published") return "Published";
+    if (s === "pending_review") return "Submitted";
+    if (s === "paused") return "Paused";
+    if (s === "closed") return "Closed";
+    if (s === "rejected") return "Rejected";
+    if (s === "draft") return "Draft";
+    return status || "Draft";
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadOrganizationDashboard() {
+      setLoadingDashboard(true);
+      setAuthRequired(false);
+      setActionError("");
+      try {
+        const meRes = await authApi.me();
+        if (cancelled) return;
+
+        const user = meRes?.data?.user;
+        if (user && user.role !== "organization") {
+          router.push(user.role === "student" ? "/dashboard/student" : "/");
+          return;
+        }
+
+        const [orgRes, mineRes, appsRes] = await Promise.all([
+          organizationApi.getProfile(),
+          internshipApi.listMine({ limit: 50 }).catch(() => ({ data: { internships: [] } })),
+          applicationApi
+            .listForOrganization({ limit: 50 })
+            .catch(() => ({ data: { applications: [] } })),
+        ]);
+        if (cancelled) return;
+
+        const org = orgRes?.data?.organization || meRes?.data?.organization || null;
+        setOrgProfile(org);
+
+        const rawApps = Array.isArray(appsRes?.data?.applications)
+          ? appsRes.data.applications
+          : [];
+        const countsByInternship = {};
+        const mappedApplicants = rawApps.map((app) => {
+          const intId = String(app.internship?.id || app.internship || "");
+          if (intId) {
+            countsByInternship[intId] = (countsByInternship[intId] || 0) + 1;
+          }
+          const stProfile = app.student?.profile || {};
+          const rawStatus = String(app.status || "applied").toLowerCase();
+          return {
+            id: String(app.id || app._id),
+            internshipId: intId,
+            name: app.student?.fullName || "Applicant",
+            email: app.student?.email || "",
+            role: app.internship?.title || "Internship Role",
+            skills: Array.isArray(stProfile.skills) ? stProfile.skills.join(", ") : "",
+            education:
+              [stProfile.degree, stProfile.university].filter(Boolean).join(" • ") ||
+              "Student Profile",
+            location: stProfile.location || "",
+            status: rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1),
+            appliedAt: formatDeadlineLabel(app.createdAt),
+            resumeUrl: app.resumeUrl || "",
+            resumeFileName: app.resumeUrl ? "Applicant_Resume.pdf" : "",
+            coverNote: app.coverNote || "",
+            highlights: [
+              stProfile.headline,
+              stProfile.portfolioUrl ? `Portfolio: ${stProfile.portfolioUrl}` : "",
+              stProfile.githubUrl ? `GitHub: ${stProfile.githubUrl}` : "",
+              stProfile.linkedinUrl ? `LinkedIn: ${stProfile.linkedinUrl}` : "",
+            ].filter(Boolean),
+          };
+        });
+        setApplicants(mappedApplicants);
+
+        const rawPosts = Array.isArray(mineRes?.data?.internships)
+          ? mineRes.data.internships
+          : [];
+        const mappedPosts = rawPosts
+          .map((item) => {
+            const norm = normalizeInternship(item);
+            if (!norm) return null;
+            return {
+              ...norm,
+              applicantsCount: countsByInternship[norm.id] || 0,
+            };
+          })
+          .filter(Boolean);
+        setPosts(mappedPosts);
+      } catch (err) {
+        if (!cancelled && err?.status === 401) {
+          setAuthRequired(true);
+        } else if (!cancelled) {
+          setActionError(err?.message || "Could not load organization dashboard.");
+        }
+      } finally {
+        if (!cancelled) setLoadingDashboard(false);
+      }
+    }
+
+    loadOrganizationDashboard();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const handleLogout = async () => {
+    await authApi.logout();
+    router.push("/organization/login");
+  };
+
+  const handleUploadVerificationDoc = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setActionError("");
+    setUploadingDoc(true);
+    try {
+      const res = await organizationApi.uploadVerificationDoc(file);
+      if (res?.data?.organization) {
+        setOrgProfile(res.data.organization);
+      }
+      setSubmitBanner("Verification document uploaded for Admin review.");
+      setTimeout(() => setSubmitBanner(""), 5000);
+    } catch (err) {
+      setActionError(err?.message || "Could not upload verification document.");
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
 
   const updateForm = (patch) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -271,8 +322,21 @@ export default function OrganizationDashboardPage() {
     };
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
+    setFormError("");
+    setActionError("");
+
+    const title = form.title.trim();
+    const description = form.description.trim();
+    if (title.length < 3) {
+      setFormError("Internship title must be at least 3 characters.");
+      return;
+    }
+    if (description.length < 10) {
+      setFormError("About the Role description must be at least 10 characters.");
+      return;
+    }
     if (form.skills.length === 0) {
       setFormError("Please add at least 1 required skill.");
       return;
@@ -282,29 +346,70 @@ export default function OrganizationDashboardPage() {
       setFormError("Please enter at least 1 key responsibility.");
       return;
     }
-    setFormError("");
-    const payload = buildPostPayload();
-    // TODO(backend): POST /api/internships with payload (published immediately for verified organizations)
-    setPosts([
-      {
-        id: String(Date.now()),
-        ...payload,
-        status: "Published",
-        applicantsCount: 0,
-      },
-      ...posts,
+
+    let deadlineIso = defaultFutureDeadlineIso(30);
+    if (form.deadline) {
+      const parsedDate = new Date(form.deadline);
+      if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
+        setFormError("Application deadline must be a valid future date.");
+        return;
+      }
+      deadlineIso = parsedDate.toISOString();
+    }
+
+    const previewPayload = buildPostPayload();
+    const requirements = sanitizeListItems([
+      form.eligibility.trim(),
+      form.commitment ? `Commitment: ${form.commitment}` : "",
+      form.startDate ? `Start: ${form.startDate}` : "",
+      form.perks.length > 0 ? `Perks: ${form.perks.join(", ")}` : "",
+      form.screeningQuestion.trim()
+        ? `Screening Question: ${form.screeningQuestion.trim()}`
+        : "",
     ]);
-    setForm(EMPTY_FORM);
-    setSkillInput("");
-    setTab("internships");
-    setSubmitBanner(
-      `"${payload.title}" is now published and live for students!`
-    );
-    setTimeout(() => setSubmitBanner(""), 6000);
+
+    const backendPayload = {
+      title,
+      description,
+      responsibilities: sanitizeListItems(responsibilities),
+      requirements,
+      skills: sanitizeListItems(form.skills, 50),
+      category: form.category,
+      workMode: toBackendWorkMode(form.mode),
+      location: previewPayload.location,
+      durationMonths: parseDurationMonths(form.duration),
+      stipend: parseStipendInput(form.stipend, form.stipendType !== "Unpaid"),
+      openings: Math.max(1, Number(form.openings) || 1),
+      applicationDeadline: deadlineIso,
+      status: "published",
+    };
+
+    setCreatingPost(true);
+    try {
+      const res = await internshipApi.create(backendPayload);
+      const created = normalizeInternship(res?.data?.internship);
+      if (created) {
+        setPosts((prev) => [{ ...created, applicantsCount: 0 }, ...prev]);
+      }
+      setForm(EMPTY_FORM);
+      setSkillInput("");
+      setTab("internships");
+      setSubmitBanner(
+        created?.status === "published"
+          ? `"${title}" is now published and live for students!`
+          : `"${title}" has been created and saved (${formatPostStatus(created?.status)}).`
+      );
+      setTimeout(() => setSubmitBanner(""), 6000);
+    } catch (err) {
+      setFormError(err?.message || "Failed to publish internship. Please verify fields.");
+    } finally {
+      setCreatingPost(false);
+    }
   };
 
   const openEditModal = (post) => {
     setEditSkillInput("");
+    setEditFormError("");
     setEditingPost({
       ...post,
       openings: String(post.openings ?? 1),
@@ -314,32 +419,125 @@ export default function OrganizationDashboardPage() {
     });
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
-    const updated = {
-      ...editingPost,
-      openings: Math.max(1, Number(editingPost.openings) || 1),
-      stipend:
-        editingPost.stipendType === "Unpaid"
-          ? "Unpaid / Certificate"
-          : editingPost.stipend,
-      responsibilities: parseLines(editingPost.responsibilitiesText || ""),
-    };
-    delete updated.responsibilitiesText;
-    // TODO(backend): PATCH /api/internships/:id with updated
-    setPosts(posts.map((p) => (p.id === updated.id ? updated : p)));
-    setEditingPost(null);
-  };
+    if (!editingPost) return;
+    setEditFormError("");
 
-  const togglePostStatus = (id, nextStatus) => {
-    setPosts(posts.map((p) => (p.id === id ? { ...p, status: nextStatus } : p)));
-  };
-
-  const updateApplicantStatus = (id, status) => {
-    setApplicants(
-      applicants.map((a) => (a.id === id ? { ...a, status } : a))
+    const title = String(editingPost.title || "").trim();
+    const description = String(editingPost.description || "").trim();
+    const responsibilities = sanitizeListItems(
+      parseLines(editingPost.responsibilitiesText || "")
     );
+
+    if (title.length < 3) {
+      setEditFormError("Title must be at least 3 characters.");
+      return;
+    }
+    if (description.length < 10) {
+      setEditFormError("Description must be at least 10 characters.");
+      return;
+    }
+
+    const updatePayload = {
+      title,
+      description,
+      category: editingPost.category || "Engineering",
+      workMode: toBackendWorkMode(editingPost.mode),
+      location: String(editingPost.location || "").trim(),
+      durationMonths: parseDurationMonths(editingPost.duration),
+      openings: Math.max(1, Number(editingPost.openings) || 1),
+      stipend: parseStipendInput(
+        editingPost.stipend,
+        editingPost.stipendType !== "Unpaid"
+      ),
+      skills: sanitizeListItems(editingPost.skills || [], 50),
+      ...(responsibilities.length > 0 ? { responsibilities } : {}),
+    };
+
+    setSavingEdit(true);
+    try {
+      const res = await internshipApi.updateMy(editingPost.id, updatePayload);
+      const updated = normalizeInternship(res?.data?.internship);
+      if (updated) {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === updated.id ? { ...updated, applicantsCount: p.applicantsCount } : p
+          )
+        );
+      }
+      setEditingPost(null);
+      setSubmitBanner(`Updated "${title}" successfully.`);
+      setTimeout(() => setSubmitBanner(""), 4000);
+    } catch (err) {
+      setEditFormError(err?.message || "Could not update internship.");
+    } finally {
+      setSavingEdit(false);
+    }
   };
+
+  const togglePostStatus = async (id, nextStatus) => {
+    setActionError("");
+    try {
+      const res = await internshipApi.updateMyStatus(id, nextStatus.toLowerCase());
+      const updated = normalizeInternship(res?.data?.internship);
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? { ...(updated || p), status: updated?.status || nextStatus.toLowerCase(), applicantsCount: p.applicantsCount }
+            : p
+        )
+      );
+    } catch (err) {
+      setActionError(err?.message || "Could not update internship status.");
+    }
+  };
+
+  const updateApplicantStatus = async (id, status) => {
+    setActionError("");
+    const backendStatus = status.toLowerCase();
+    try {
+      await applicationApi.updateStatusForOrganization(id, backendStatus);
+      setApplicants((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, status } : a))
+      );
+    } catch (err) {
+      setActionError(err?.message || "Could not update applicant status.");
+    }
+  };
+
+  if (loadingDashboard) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] py-12 text-slate-900">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-slate-200" />
+          <div className="mt-6 h-56 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        </div>
+      </div>
+    );
+  }
+
+  if (authRequired) {
+    return (
+      <div className="flex min-h-[75vh] items-center justify-center bg-[#F8FAFC] px-4 py-12 text-slate-900">
+        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">
+            Organization Sign In Required
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Please sign in with your Organization account to manage internships
+            and review applicants.
+          </p>
+          <Link
+            href="/organization/login"
+            className="mt-6 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            Go to Organization Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] py-8 text-slate-900 sm:py-10">
@@ -354,21 +552,22 @@ export default function OrganizationDashboardPage() {
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <ShieldCheck className="h-3 w-3" /> Verified &amp; Active
                 </span>
+              ) : orgStatus === "rejected" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                  <AlertCircle className="h-3 w-3" /> Verification Rejected
+                </span>
+              ) : orgStatus === "blocked" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                  <AlertCircle className="h-3 w-3" /> Blocked
+                </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
                   <AlertCircle className="h-3 w-3" /> Pending Admin Approval
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => setOrgApproved(!orgApproved)}
-                className="text-[11px] text-slate-500 underline hover:text-slate-700"
-              >
-                (Preview {orgApproved ? "Pending" : "Active"} state)
-              </button>
             </div>
             <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              NovaTech Labs
+              {orgProfile?.organizationName || "Organization"}
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
@@ -380,20 +579,57 @@ export default function OrganizationDashboardPage() {
             >
               <PlusCircle className="h-3.5 w-3.5" /> Post Internship
             </button>
-            <Link
-              href="/organization/login"
+            <button
+              type="button"
+              onClick={handleLogout}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <LogOut className="h-3.5 w-3.5" /> Logout
-            </Link>
+            </button>
           </div>
         </div>
 
         {!orgApproved && (
-          <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-            Your organization is currently under review by the SHADENZA Admin
-            team. You can post internships and shortlist applicants as soon as
-            your account is approved.
+          <div className="mt-6 flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 sm:flex-row sm:items-center">
+            <div>
+              <p>
+                {orgStatus === "rejected"
+                  ? `Verification rejected${
+                      orgProfile?.rejectionReason ? `: ${orgProfile.rejectionReason}` : "."
+                    }`
+                  : "Your organization is currently under review by the SHADENZA Admin team. You can post internships as soon as your organization is approved."}
+              </p>
+              {orgProfile?.verificationDocUrl && (
+                <p className="mt-1 text-xs font-medium text-amber-900">
+                  Verification document uploaded and linked to your profile.
+                </p>
+              )}
+            </div>
+            <label className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60">
+              <span>
+                {uploadingDoc
+                  ? "Uploading..."
+                  : orgProfile?.verificationDocUrl
+                  ? "Replace Doc"
+                  : "Upload Verification Doc"}
+              </span>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                disabled={uploadingDoc}
+                onChange={handleUploadVerificationDoc}
+                className="hidden"
+              />
+            </label>
+          </div>
+        )}
+
+        {actionError && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+            <span>{actionError}</span>
+            <button type="button" onClick={() => setActionError("")}>
+              <X className="h-4 w-4" />
+            </button>
           </div>
         )}
 
@@ -442,24 +678,38 @@ export default function OrganizationDashboardPage() {
                 </div>
               )}
 
-              {posts.map((post) => (
-                <div
-                  key={post.id}
-                  className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6 lg:flex-row lg:items-center"
-                >
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                          post.status === "Published"
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : post.status === "Closed"
-                            ? "border-rose-200 bg-rose-50 text-rose-700"
-                            : "border-blue-200 bg-blue-50 text-blue-700"
-                        }`}
-                      >
-                        {post.status}
-                      </span>
+              {posts.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xs">
+                  <p className="text-base font-bold text-slate-900">
+                    No internships posted yet
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {orgApproved
+                      ? "Click 'Post Internship' to publish your first internship opening."
+                      : "Once your organization is approved by Admin, you can publish internships here."}
+                  </p>
+                </div>
+              ) : (
+                posts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6 lg:flex-row lg:items-center"
+                  >
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                            post.status === "published" || post.status === "Published"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : post.status === "closed" ||
+                                post.status === "Closed" ||
+                                post.status === "rejected"
+                              ? "border-rose-200 bg-rose-50 text-rose-700"
+                              : "border-blue-200 bg-blue-50 text-blue-700"
+                          }`}
+                        >
+                          {formatPostStatus(post.status)}
+                        </span>
                       {post.category && (
                         <span className="rounded-full border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                           {post.category}
@@ -527,29 +777,57 @@ export default function OrganizationDashboardPage() {
                     >
                       <Edit3 className="h-3 w-3" /> Edit
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => togglePostStatus(post.id, "Paused")}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Pause
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => togglePostStatus(post.id, "Closed")}
-                      className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                    >
-                      Close
-                    </button>
+                    {(post.status === "paused" ||
+                      post.status === "draft" ||
+                      post.status === "pending_review") && (
+                      <button
+                        type="button"
+                        onClick={() => togglePostStatus(post.id, "published")}
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      >
+                        Publish
+                      </button>
+                    )}
+                    {(post.status === "published" || post.status === "Published") && (
+                      <button
+                        type="button"
+                        onClick={() => togglePostStatus(post.id, "paused")}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        Pause
+                      </button>
+                    )}
+                    {post.status !== "closed" &&
+                      post.status !== "Closed" &&
+                      post.status !== "rejected" && (
+                        <button
+                          type="button"
+                          onClick={() => togglePostStatus(post.id, "closed")}
+                          className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                        >
+                          Close
+                        </button>
+                      )}
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
           )}
 
           {tab === "applicants" && (
             <div className="space-y-4">
-              {applicants.map((app) => (
+              {applicants.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xs">
+                  <p className="text-base font-bold text-slate-900">
+                    No applications received yet
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Applications from students will appear here with resume previews.
+                  </p>
+                </div>
+              ) : (
+                applicants.map((app) => (
                 <div
                   key={app.id}
                   className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:flex-row sm:items-center sm:p-6"
@@ -609,7 +887,8 @@ export default function OrganizationDashboardPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
           )}
 
@@ -1019,9 +1298,10 @@ export default function OrganizationDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 sm:w-auto"
+                  disabled={creatingPost}
+                  className="w-full rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
                 >
-                  Publish Internship
+                  {creatingPost ? "Publishing..." : "Publish Internship"}
                 </button>
               </div>
             </form>
@@ -1241,11 +1521,18 @@ export default function OrganizationDashboardPage() {
                 )}
               </div>
 
+              {editFormError && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {editFormError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                disabled={savingEdit}
+                className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60"
               >
-                Save Changes
+                {savingEdit ? "Saving Changes..." : "Save Changes"}
               </button>
             </form>
           </div>
@@ -1265,7 +1552,7 @@ export default function OrganizationDashboardPage() {
                   {previewPost.title}
                 </h3>
                 <p className="text-xs font-medium text-slate-600">
-                  NovaTech Labs • {previewPost.category}
+                  {orgProfile?.organizationName || "Organization"} • {previewPost.category}
                 </p>
               </div>
               <button
@@ -1472,7 +1759,18 @@ export default function OrganizationDashboardPage() {
                 )}
               </div>
 
-              {/* Structured Resume Sheet (TODO(backend): Also render signed PDF iframe when Supabase Storage URL is connected) */}
+              {/* Embedded Resume PDF Viewer */}
+              {viewingApplicant.resumeUrl && (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  <iframe
+                    src={viewingApplicant.resumeUrl}
+                    title={`${viewingApplicant.name} Resume`}
+                    className="h-72 w-full"
+                  />
+                </div>
+              )}
+
+              {/* Structured Resume Sheet */}
               <div className="space-y-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
@@ -1484,30 +1782,34 @@ export default function OrganizationDashboardPage() {
                   </span>
                 </div>
 
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Candidate Note
-                  </h4>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                    {viewingApplicant.coverNote}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Skills
-                  </h4>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {viewingApplicant.skills.split(",").map((skill) => (
-                      <span
-                        key={skill.trim()}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
-                      >
-                        {skill.trim()}
-                      </span>
-                    ))}
+                {viewingApplicant.coverNote && (
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Candidate Note
+                    </h4>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                      {viewingApplicant.coverNote}
+                    </p>
                   </div>
-                </div>
+                )}
+
+                {viewingApplicant.skills && (
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Skills
+                    </h4>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {viewingApplicant.skills.split(",").map((skill) => (
+                        <span
+                          key={skill.trim()}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+                        >
+                          {skill.trim()}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {viewingApplicant.highlights?.length > 0 && (
                   <div>

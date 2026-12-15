@@ -1,13 +1,78 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 
 export default function OrganizationsPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const router = useRouter();
+  const [step, setStep] = useState("form"); // form | otp | submitted
+  const [fullName, setFullName] = useState("");
+  const [orgName, setOrgName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [website, setWebsite] = useState("");
+  const [orgType, setOrgType] = useState("Startup");
+  const [about, setAbout] = useState("");
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError("");
+    const pwdErr = validatePasswordStrength(password);
+    if (pwdErr) {
+      setError(pwdErr);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authApi.registerOrganization({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        organizationName: orgName.trim(),
+        website: website.trim() ? website.trim() : null,
+        role: "organization",
+      });
+      setStep("otp");
+    } catch (err) {
+      setError(err?.message || "Organization registration failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (otp.trim().length !== 6) {
+      setError("Please enter the 6-digit OTP sent to your work email.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authApi.verifyEmail({ email: email.trim(), otp: otp.trim() });
+      await authApi.login({ email: email.trim(), password });
+      if (about.trim() || orgType) {
+        await organizationApi
+          .updateProfile({
+            orgType,
+            about: about.trim(),
+            description: about.trim(),
+          })
+          .catch(() => {});
+      }
+      setStep("submitted");
+    } catch (err) {
+      setError(err?.message || "OTP verification failed.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -25,7 +90,7 @@ export default function OrganizationsPage() {
         </p>
 
         <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:mt-8 sm:p-8">
-          {submitted ? (
+          {step === "submitted" ? (
             <div className="py-8 text-center">
               <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
                 PENDING ADMIN APPROVAL
@@ -34,22 +99,94 @@ export default function OrganizationsPage() {
                 Organization Submitted!
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Your organization is in the verification queue. You will receive
-                an email once Admin approves your account.
+                Your work email is verified and your organization is in the
+                verification queue.
               </p>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/organization")}
+                className="mt-6 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                Open Organization Dashboard
+              </button>
             </div>
+          ) : step === "otp" ? (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <h2 className="text-lg font-bold text-slate-900">
+                Verify Work Email
+              </h2>
+              <p className="text-xs text-slate-600">
+                Enter the 6-digit OTP sent to <span className="font-semibold">{email}</span>.
+              </p>
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="123456"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-lg font-bold tracking-[0.4em] text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+              />
+              {error && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {error}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {loading ? "Verifying..." : "Verify & Continue"}
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={async () => {
+                    setError("");
+                    try {
+                      await authApi.resendOtp({ email: email.trim() });
+                    } catch (err) {
+                      setError(err?.message || "Could not resend OTP.");
+                    }
+                  }}
+                  className="text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Resend OTP
+                </button>
+              </div>
+            </form>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Organization Name *
-                </label>
-                <input
-                  required
-                  type="text"
-                  placeholder="e.g. NovaTech Labs"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Organization Name *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                    placeholder="e.g. NovaTech Labs"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Contact Person Full Name *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Priya Mehta"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -60,6 +197,8 @@ export default function OrganizationsPage() {
                   <input
                     required
                     type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="hr@novatech.com"
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
@@ -71,22 +210,43 @@ export default function OrganizationsPage() {
                   <input
                     required
                     type="url"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
                     placeholder="https://novatech.com"
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Organization Type
-                </label>
-                <select className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
-                  <option>Startup</option>
-                  <option>Company / Enterprise</option>
-                  <option>NGO / Non-profit</option>
-                  <option>Educational Institution</option>
-                </select>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Account Password *
+                  </label>
+                  <input
+                    required
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 8 chars, upper, lower & number"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Organization Type
+                  </label>
+                  <select
+                    value={orgType}
+                    onChange={(e) => setOrgType(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  >
+                    <option>Startup</option>
+                    <option>Company / Enterprise</option>
+                    <option>NGO / Non-profit</option>
+                    <option>Educational Institution</option>
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -96,17 +256,33 @@ export default function OrganizationsPage() {
                 <textarea
                   required
                   rows={3}
+                  value={about}
+                  onChange={(e) => setAbout(e.target.value)}
                   placeholder="Briefly describe what your organization does..."
                   className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
 
+              {error && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {error}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="mt-2 w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                disabled={loading}
+                className="mt-2 w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60"
               >
-                Submit for Verification
+                {loading ? "Submitting..." : "Submit for Verification"}
               </button>
+
+              <p className="text-center text-xs text-slate-500">
+                Already registered?{" "}
+                <Link href="/organization/login" className="font-semibold text-blue-600 hover:underline">
+                  Sign in here
+                </Link>
+              </p>
             </form>
           )}
         </div>

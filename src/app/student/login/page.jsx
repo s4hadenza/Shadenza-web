@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, GraduationCap, KeyRound, Lock, Mail, User } from "lucide-react";
 import GoogleIcon from "@/components/GoogleIcon";
+import { authApi, validatePasswordStrength } from "@/lib/api";
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -16,49 +17,96 @@ export default function StudentLoginPage() {
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
-
-  const completeStudentLogin = () => {
-    const demoUser = {
-      role: "student",
-      name: name || "Aarav Sharma",
-      email: email || "student@shadenza.demo",
-    };
-    if (typeof window !== "undefined") {
-      localStorage.setItem("shadenza_demo_user", JSON.stringify(demoUser));
-    }
-    router.push("/dashboard/student");
-  };
+  const [info, setInfo] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleGoogleLogin = () => {
-    // TODO(backend): Redirect to /api/auth/google?role=student
-    completeStudentLogin();
+    setError(
+      "Google Sign-In requires Google OAuth Client ID setup. Please sign in with your email and password below."
+    );
   };
 
-  const handleSubmit = (e) => {
+  const handleResendOtp = async () => {
+    if (!email.trim() || loading) return;
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      if (otpPurpose === "forgot") {
+        await authApi.forgotPassword({ email: email.trim() });
+      } else {
+        await authApi.resendOtp({ email: email.trim() });
+      }
+      setInfo(`A fresh 6-digit OTP has been sent to ${email.trim()}.`);
+    } catch (err) {
+      setError(err?.message || "Could not resend OTP right now.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setInfo("");
 
     if (authMode === "login") {
-      // TODO(backend): POST /api/auth/login { email, password, role: "student" }
-      completeStudentLogin();
+      setLoading(true);
+      try {
+        const res = await authApi.login({ email: email.trim(), password });
+        const role = res?.data?.user?.role;
+        if (role === "organization") {
+          router.push("/dashboard/organization");
+          return;
+        }
+        router.push("/dashboard/student");
+      } catch (err) {
+        setError(err?.message || "Unable to sign in. Please check your credentials.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     if (authMode === "signup") {
-      if (password.length < 6) {
-        setError("Password must be at least 6 characters.");
+      const pwdErr = validatePasswordStrength(password);
+      if (pwdErr) {
+        setError(pwdErr);
         return;
       }
-      // TODO(backend): POST /api/auth/register { name, email, password, role: "student" } -> sends OTP
-      setOtpPurpose("signup");
-      setAuthMode("otp");
+      setLoading(true);
+      try {
+        await authApi.registerStudent({
+          fullName: name.trim(),
+          email: email.trim(),
+          password,
+          role: "student",
+        });
+        setOtpPurpose("signup");
+        setOtp("");
+        setInfo("Account created! Please check your email for the 6-digit verification OTP.");
+        setAuthMode("otp");
+      } catch (err) {
+        setError(err?.message || "Registration failed. Please try again.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     if (authMode === "forgot") {
-      // TODO(backend): POST /api/auth/forgot-password { email } -> sends OTP
-      setOtpPurpose("forgot");
-      setAuthMode("otp");
+      setLoading(true);
+      try {
+        await authApi.forgotPassword({ email: email.trim() });
+        setOtpPurpose("forgot");
+        setOtp("");
+        setInfo("If an account exists for this email, a 6-digit reset OTP has been sent.");
+        setAuthMode("otp");
+      } catch (err) {
+        setError(err?.message || "Could not process forgot password request.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -67,11 +115,46 @@ export default function StudentLoginPage() {
         setError("Please enter the 6-digit OTP sent to your email.");
         return;
       }
-      // TODO(backend): POST /api/auth/verify-otp { email, otp, purpose: otpPurpose }
-      if (otpPurpose === "forgot") {
-        router.push("/reset-password");
-      } else {
-        completeStudentLogin();
+      setLoading(true);
+      try {
+        if (otpPurpose === "forgot") {
+          const res = await authApi.verifyResetOtp({
+            email: email.trim(),
+            otp: otp.trim(),
+          });
+          const resetToken = res?.data?.resetToken;
+          if (typeof window !== "undefined" && resetToken) {
+            window.sessionStorage.setItem(
+              "shadenza_reset_ctx",
+              JSON.stringify({ resetToken, email: email.trim() })
+            );
+          }
+          router.push(`/reset-password?token=${encodeURIComponent(resetToken || "")}`);
+          return;
+        }
+
+        await authApi.verifyEmail({ email: email.trim(), otp: otp.trim() });
+
+        if (password) {
+          try {
+            await authApi.login({ email: email.trim(), password });
+            router.push("/dashboard/student");
+            return;
+          } catch (loginErr) {
+            setInfo(
+              `Email verified! ${loginErr?.message || "You can sign in once your account is approved."}`
+            );
+            setAuthMode("login");
+            return;
+          }
+        }
+
+        setInfo("Email verified successfully! Please sign in to continue.");
+        setAuthMode("login");
+      } catch (err) {
+        setError(err?.message || "OTP verification failed. Please check the code and retry.");
+      } finally {
+        setLoading(false);
       }
     }
   };
@@ -187,14 +270,29 @@ export default function StudentLoginPage() {
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                 />
               </div>
+              {authMode === "signup" && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Min 8 characters with uppercase, lowercase, and a number.
+                </p>
+              )}
             </div>
           )}
 
           {authMode === "otp" && (
             <div>
-              <label className="block text-xs font-medium text-slate-700">
-                6-Digit OTP Code
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-medium text-slate-700">
+                  6-Digit OTP Code
+                </label>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleResendOtp}
+                  className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50"
+                >
+                  Resend OTP
+                </button>
+              </div>
               <div className="relative mt-1.5">
                 <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -211,6 +309,12 @@ export default function StudentLoginPage() {
             </div>
           )}
 
+          {info && (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+              {info}
+            </p>
+          )}
+
           {error && (
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
               {error}
@@ -219,10 +323,13 @@ export default function StudentLoginPage() {
 
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span>
-              {authMode === "otp"
+              {loading
+                ? "Please wait..."
+                : authMode === "otp"
                 ? "Verify OTP & Continue"
                 : authMode === "forgot"
                 ? "Send OTP to Email"
