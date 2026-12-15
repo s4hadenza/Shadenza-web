@@ -10,6 +10,9 @@ const inter = Inter({
 });
 
 export const metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://shadenza-web.vercel.app"
+  ),
   title: {
     default: "SHADENZA — Your Talent. Infinite Possibilities.",
     template: "%s | SHADENZA",
@@ -24,15 +27,20 @@ export const metadata = {
     "career platform",
     "SHADENZA",
   ],
-  icons: {
-    icon: "/images/shadenza-logo.jpg",
-  },
   openGraph: {
     title: "SHADENZA — Discover Opportunities. Build Your Future.",
     description:
       "Connect with verified organizations offering genuine internships, jobs, and freelance work.",
     type: "website",
     siteName: "SHADENZA",
+    images: [
+      {
+        url: "/images/shadenza-logo.jpg",
+        width: 1024,
+        height: 1024,
+        alt: "SHADENZA Logo",
+      },
+    ],
   },
 };
 
