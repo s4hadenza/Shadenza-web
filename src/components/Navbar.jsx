@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Building2, GraduationCap, Menu, X } from "lucide-react";
-import { AUTH_CHANGE_EVENT, authApi, getCachedSession } from "@/lib/api";
+import { AUTH_CHANGE_EVENT, authApi, getCachedSession, getRefreshToken } from "@/lib/api";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -30,7 +30,7 @@ export default function Navbar() {
       if (!cancelled) setSession(initial);
     });
 
-    if (initial?.user) {
+    if (initial?.user || getRefreshToken()) {
       authApi
         .me()
         .then((res) => {

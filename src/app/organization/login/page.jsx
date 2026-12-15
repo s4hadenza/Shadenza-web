@@ -16,9 +16,11 @@ import {
 import GoogleIcon from "@/components/GoogleIcon";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
+import { useAuthRedirect } from "@/lib/useAuthRedirect";
 
 export default function OrganizationLoginPage() {
   const router = useRouter();
+  useAuthRedirect();
   // login | signup | forgot | otp
   const [authMode, setAuthMode] = useState("login");
   const [otpPurpose, setOtpPurpose] = useState("signup");

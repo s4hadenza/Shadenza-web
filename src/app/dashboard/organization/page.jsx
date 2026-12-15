@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,7 @@ import {
   MapPin,
   Plus,
   PlusCircle,
+  RefreshCw,
   ShieldCheck,
   Users,
   X,
@@ -117,6 +118,7 @@ export default function OrganizationDashboardPage() {
   const [editSkillInput, setEditSkillInput] = useState("");
   const [previewPost, setPreviewPost] = useState(null);
   const [viewingApplicant, setViewingApplicant] = useState(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   const orgStatus = orgProfile?.status || "pending";
   const orgApproved = orgStatus === "approved";
@@ -132,21 +134,22 @@ export default function OrganizationDashboardPage() {
     return status || "Draft";
   };
 
-  useEffect(() => {
-    let cancelled = false;
+  const syncOrganizationDashboard = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) {
+        setLoadingDashboard(true);
+        setAuthRequired(false);
+        setActionError("");
+      } else {
+        setCheckingStatus(true);
+      }
 
-    async function loadOrganizationDashboard() {
-      setLoadingDashboard(true);
-      setAuthRequired(false);
-      setActionError("");
       try {
         const meRes = await authApi.me();
-        if (cancelled) return;
-
         const user = meRes?.data?.user;
         if (user && user.role !== "organization") {
           router.push(user.role === "student" ? "/dashboard/student" : "/");
-          return;
+          return null;
         }
 
         const [orgRes, mineRes, appsRes] = await Promise.all([
@@ -156,7 +159,6 @@ export default function OrganizationDashboardPage() {
             .listForOrganization({ limit: 50 })
             .catch(() => ({ data: { applications: [] } })),
         ]);
-        if (cancelled) return;
 
         const org = orgRes?.data?.organization || meRes?.data?.organization || null;
         setOrgProfile(org);
@@ -212,22 +214,66 @@ export default function OrganizationDashboardPage() {
           })
           .filter(Boolean);
         setPosts(mappedPosts);
+        return org;
       } catch (err) {
-        if (!cancelled && err?.status === 401) {
+        if (err?.status === 401) {
           setAuthRequired(true);
-        } else if (!cancelled) {
+        } else if (!silent) {
           setActionError(err?.message || "Could not load organization dashboard.");
         }
+        return null;
       } finally {
-        if (!cancelled) setLoadingDashboard(false);
+        if (!silent) setLoadingDashboard(false);
+        setCheckingStatus(false);
       }
-    }
+    },
+    [router]
+  );
 
-    loadOrganizationDashboard();
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        syncOrganizationDashboard({ silent: false });
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [syncOrganizationDashboard]);
+
+  // Auto-check approval status while pending so approved orgs unlock without manual reload or re-login
+  useEffect(() => {
+    if (loadingDashboard || authRequired || orgStatus !== "pending") return;
+
+    let stopped = false;
+    const checkApproval = async () => {
+      if (stopped || document.visibilityState === "hidden") return;
+      const updatedOrg = await syncOrganizationDashboard({ silent: true });
+      if (!stopped && updatedOrg?.status === "approved") {
+        setSubmitBanner(
+          "Your organization has been approved! You can now post internships."
+        );
+      }
+    };
+
+    const intervalId = window.setInterval(checkApproval, 10000);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        checkApproval();
+      }
+    };
+
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [authRequired, loadingDashboard, orgStatus, syncOrganizationDashboard]);
 
   const handleLogout = async () => {
     await authApi.logout();
@@ -605,22 +651,42 @@ export default function OrganizationDashboardPage() {
                 </p>
               )}
             </div>
-            <label className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60">
-              <span>
-                {uploadingDoc
-                  ? "Uploading..."
-                  : orgProfile?.verificationDocUrl
-                  ? "Replace Doc"
-                  : "Upload Verification Doc"}
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                disabled={uploadingDoc}
-                onChange={handleUploadVerificationDoc}
-                className="hidden"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {orgStatus === "pending" && (
+                <button
+                  type="button"
+                  disabled={checkingStatus}
+                  onClick={async () => {
+                    const updatedOrg = await syncOrganizationDashboard({ silent: true });
+                    if (updatedOrg?.status === "approved") {
+                      setSubmitBanner(
+                        "Your organization has been approved! You can now post internships."
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`} />
+                  <span>{checkingStatus ? "Checking..." : "Refresh Status"}</span>
+                </button>
+              )}
+              <label className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100/60">
+                <span>
+                  {uploadingDoc
+                    ? "Uploading..."
+                    : orgProfile?.verificationDocUrl
+                    ? "Replace Doc"
+                    : "Upload Verification Doc"}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  disabled={uploadingDoc}
+                  onChange={handleUploadVerificationDoc}
+                  className="hidden"
+                />
+              </label>
+            </div>
           </div>
         )}
 

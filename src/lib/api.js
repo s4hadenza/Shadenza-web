@@ -10,10 +10,12 @@ export const API_BASE_URL = RAW_API_BASE.endsWith("/api/v1")
 
 const SESSION_STORAGE_KEY = "shadenza_session";
 const ACCESS_TOKEN_STORAGE_KEY = "shadenza_access_token";
+const REFRESH_TOKEN_STORAGE_KEY = "shadenza_refresh_token";
 const LEGACY_STORAGE_KEYS = ["shadenza_user"];
 export const AUTH_CHANGE_EVENT = "shadenza:auth-change";
 
 let memoryAccessToken = "";
+let memoryRefreshToken = "";
 let refreshInFlight = null;
 
 export function getAccessToken() {
@@ -37,6 +39,46 @@ export function setAccessToken(token) {
     }
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function getRefreshToken() {
+  if (memoryRefreshToken) return memoryRefreshToken;
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setRefreshToken(token) {
+  memoryRefreshToken = token || "";
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function persistSessionResponse(data) {
+  if (!data || typeof data !== "object") return;
+  if (data.accessToken) {
+    setAccessToken(data.accessToken);
+  }
+  if (data.refreshToken) {
+    setRefreshToken(data.refreshToken);
+  }
+  if (data.user) {
+    const safeSession = { ...data };
+    delete safeSession.accessToken;
+    delete safeSession.refreshToken;
+    setCachedSession(safeSession);
   }
 }
 
@@ -94,6 +136,7 @@ export function setCachedSession(sessionData) {
 
 export function clearCachedSession() {
   setAccessToken("");
+  setRefreshToken("");
   setCachedSession(null);
 }
 
@@ -114,23 +157,21 @@ async function refreshSessionToken() {
 
   refreshInFlight = (async () => {
     try {
+      const storedRefreshToken = getRefreshToken();
       const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(storedRefreshToken ? { refreshToken: storedRefreshToken } : {}),
       });
       if (!response.ok) {
-        clearCachedSession();
+        if (response.status === 401 || response.status === 403) {
+          clearCachedSession();
+        }
         return false;
       }
       const payload = await response.json().catch(() => null);
-      if (payload?.data?.accessToken) {
-        setAccessToken(payload.data.accessToken);
-      }
-      if (payload?.data?.user) {
-        setCachedSession(payload.data);
-      }
+      persistSessionResponse(payload?.data);
       return true;
     } catch {
       return false;
@@ -206,7 +247,7 @@ export async function apiRequest(
     retryOnAuth &&
     !_retried &&
     !isAuthPath &&
-    getCachedSession()
+    (getCachedSession() || getRefreshToken())
   ) {
     const refreshed = await refreshSessionToken();
     if (refreshed) {
@@ -411,37 +452,30 @@ export const authApi = {
     apiRequest("/auth/resend-otp", { method: "POST", body }),
   login: async (body) => {
     const res = await apiRequest("/auth/login", { method: "POST", body });
-    if (res?.data?.accessToken) {
-      setAccessToken(res.data.accessToken);
-    }
-    if (res?.data?.user) {
-      setCachedSession(res.data);
-    }
+    persistSessionResponse(res?.data);
     return res;
   },
   googleLogin: async (body) => {
     const res = await apiRequest("/auth/google", { method: "POST", body });
-    if (res?.data?.accessToken) {
-      setAccessToken(res.data.accessToken);
-    }
-    if (res?.data?.user) {
-      setCachedSession(res.data);
-    }
+    persistSessionResponse(res?.data);
     return res;
   },
   refresh: () => refreshSessionToken(),
   logout: async () => {
+    const storedRefreshToken = getRefreshToken();
     try {
-      await apiRequest("/auth/logout", { method: "POST", body: {}, retryOnAuth: false });
+      await apiRequest("/auth/logout", {
+        method: "POST",
+        body: storedRefreshToken ? { refreshToken: storedRefreshToken } : {},
+        retryOnAuth: false,
+      });
     } finally {
       clearCachedSession();
     }
   },
   me: async () => {
     const res = await apiRequest("/auth/me", { method: "GET" });
-    if (res?.data?.user) {
-      setCachedSession(res.data);
-    }
+    persistSessionResponse(res?.data);
     return res;
   },
   forgotPassword: (body) =>
