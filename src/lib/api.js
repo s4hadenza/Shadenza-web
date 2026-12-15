@@ -20,7 +20,7 @@ export function getAccessToken() {
   if (memoryAccessToken) return memoryAccessToken;
   if (typeof window === "undefined") return "";
   try {
-    return window.sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) || "";
+    return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) || "";
   } catch {
     return "";
   }
@@ -31,9 +31,9 @@ export function setAccessToken(token) {
   if (typeof window === "undefined") return;
   try {
     if (token) {
-      window.sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
     } else {
-      window.sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors
