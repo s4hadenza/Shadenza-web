@@ -19,6 +19,7 @@ import {
 import {
   AlertCircle,
   Briefcase,
+  Building2,
   CheckCircle2,
   Clock,
   Edit3,
@@ -112,6 +113,7 @@ export default function OrganizationDashboardPage() {
   const [submitBanner, setSubmitBanner] = useState("");
   const [actionError, setActionError] = useState("");
   const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   const [editFormError, setEditFormError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
@@ -296,6 +298,29 @@ export default function OrganizationDashboardPage() {
       setActionError(err?.message || "Could not upload verification document.");
     } finally {
       setUploadingDoc(false);
+    }
+  };
+
+  const handleUploadLogo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setActionError("Organization logo must be under 2 MB.");
+      return;
+    }
+    setActionError("");
+    setUploadingLogo(true);
+    try {
+      const res = await organizationApi.uploadLogo(file);
+      if (res?.data?.organization) {
+        setOrgProfile(res.data.organization);
+      }
+      setSubmitBanner("Organization logo updated!");
+      setTimeout(() => setSubmitBanner(""), 4000);
+    } catch (err) {
+      setActionError(err?.message || "Could not upload organization logo.");
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -612,9 +637,41 @@ export default function OrganizationDashboardPage() {
                 </span>
               )}
             </div>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              {orgProfile?.organizationName || "Organization"}
-            </h1>
+            <div className="mt-2 flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+                {orgProfile?.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={orgProfile.logoUrl}
+                    alt={`${orgProfile?.organizationName || "Organization"} logo`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Building2 className="h-6 w-6 text-blue-600" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                  {orgProfile?.organizationName || "Organization"}
+                </h1>
+                <label className="mt-0.5 inline-block cursor-pointer text-xs font-semibold text-blue-600 hover:underline">
+                  <span>
+                    {uploadingLogo
+                      ? "Uploading logo..."
+                      : orgProfile?.logoUrl
+                      ? "Change Logo"
+                      : "Upload Logo"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingLogo}
+                    onChange={handleUploadLogo}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button

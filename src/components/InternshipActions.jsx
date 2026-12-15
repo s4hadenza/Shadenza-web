@@ -5,8 +5,6 @@ import Link from "next/link";
 import { applicationApi, reportApi, studentApi } from "@/lib/api";
 import { CheckCircle2, FileText, Flag, Trash2, Upload, X } from "lucide-react";
 
-const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
-
 export default function InternshipActions({
   internshipId,
   internshipTitle,
@@ -52,10 +50,8 @@ export default function InternshipActions({
     e.preventDefault();
     setApplyError("");
 
-    if (!internshipId || !OBJECT_ID_REGEX.test(String(internshipId))) {
-      setApplyError(
-        "This is a sample preview listing. Live applications open as soon as organizations publish internships."
-      );
+    if (!internshipId) {
+      setApplyError("Unable to identify this internship listing.");
       return;
     }
 
@@ -99,8 +95,8 @@ export default function InternshipActions({
     e.preventDefault();
     setReportError("");
 
-    if (!internshipId || !OBJECT_ID_REGEX.test(String(internshipId))) {
-      setReportError("Sample preview listings cannot be reported.");
+    if (!internshipId) {
+      setReportError("Unable to identify this internship listing.");
       return;
     }
 

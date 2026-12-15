@@ -1,27 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { sampleInternships } from "@/data/internships";
 import InternshipDetailClient from "@/components/InternshipDetailClient";
 
-export function generateStaticParams() {
-  return sampleInternships.map((item) => ({ id: item.id }));
-}
-
-export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const internship = sampleInternships.find((item) => item.id === id);
-  if (!internship) {
-    return {
-      title: "Internship Details | SHADENZA",
-      description: "View verified internship details and apply on SHADENZA.",
-    };
-  }
-  return {
-    title: `${internship.title} at ${internship.organization}`,
-    description: internship.description,
-  };
-}
+export const metadata = {
+  title: "Internship Details | SHADENZA",
+  description: "View verified internship details and apply on SHADENZA.",
+};
 
 async function InternshipDetailContent({ params }) {
   const { id } = await params;

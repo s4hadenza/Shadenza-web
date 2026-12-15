@@ -9,18 +9,16 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
-import { sampleInternships } from "@/data/internships";
 import { internshipApi, normalizeInternship } from "@/lib/api";
 import InternshipActions from "@/components/InternshipActions";
 
 export default function InternshipDetailClient({ id }) {
-  const sampleMatch = sampleInternships.find((item) => item.id === id) || null;
-  const [internship, setInternship] = useState(sampleMatch);
-  const [loading, setLoading] = useState(!sampleMatch);
+  const [internship, setInternship] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
 
   useEffect(() => {
-    if (!id || sampleMatch) return;
+    if (!id) return;
     let cancelled = false;
 
     internshipApi
@@ -45,7 +43,7 @@ export default function InternshipDetailClient({ id }) {
     return () => {
       cancelled = true;
     };
-  }, [id, sampleMatch]);
+  }, [id]);
 
   if (loading) {
     return (

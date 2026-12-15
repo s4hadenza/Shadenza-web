@@ -559,3 +559,10 @@ export const applicationApi = {
 export const reportApi = {
   create: (body) => apiRequest("/reports", { method: "POST", body }),
 };
+
+export const notificationApi = {
+  list: (query = {}) => apiRequest("/notifications", { method: "GET", query }),
+  unreadCount: () => apiRequest("/notifications/unread-count", { method: "GET" }),
+  markAsRead: (id) => apiRequest(`/notifications/${id}/read`, { method: "PATCH", body: {} }),
+  markAllAsRead: () => apiRequest("/notifications/read-all", { method: "PATCH", body: {} }),
+};

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Building2, GraduationCap, Menu, X } from "lucide-react";
 import { AUTH_CHANGE_EVENT, authApi, getCachedSession, getRefreshToken } from "@/lib/api";
+import NotificationBell from "@/components/NotificationBell";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -101,6 +102,9 @@ export default function Navbar() {
 
         {/* Desktop Role Portals */}
         <div className="hidden items-center gap-2.5 border-l border-slate-200 pl-4 lg:flex">
+          <NotificationBell
+            enabled={userRole === "student" || userRole === "organization"}
+          />
           {showStudentPortal && (
             <Link
               href={studentHref}
@@ -125,15 +129,20 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle navigation menu"
-          className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Controls */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <NotificationBell
+            enabled={userRole === "student" || userRole === "organization"}
+          />
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle navigation menu"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
