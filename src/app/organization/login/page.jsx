@@ -16,6 +16,7 @@ import {
 import GoogleIcon from "@/components/GoogleIcon";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
+import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
 import { useAuthRedirect } from "@/lib/useAuthRedirect";
 
 export default function OrganizationLoginPage() {
@@ -70,13 +71,19 @@ export default function OrganizationLoginPage() {
     if (authMode === "login") {
       setLoading(true);
       try {
-        const res = await authApi.login({ email: email.trim(), password });
-        const role = res?.data?.user?.role;
-        if (role === "student") {
-          router.push("/dashboard/student");
+        const result = await loginOrPromptOtp({
+          email,
+          password,
+          fallbackRole: "organization",
+        });
+        if (result.outcome === "needs_otp") {
+          setOtpPurpose("signup");
+          setOtp("");
+          setInfo(result.infoMessage);
+          setAuthMode("otp");
           return;
         }
-        router.push("/dashboard/organization");
+        router.push(result.redirectTo);
       } catch (err) {
         if (isAccountNotFoundError(err)) {
           setShowRegisterModal(true);
@@ -110,6 +117,32 @@ export default function OrganizationLoginPage() {
         setInfo("Organization submitted! Check your work email for the 6-digit verification OTP.");
         setAuthMode("otp");
       } catch (err) {
+        if (isEmailAlreadyRegisteredError(err)) {
+          try {
+            const result = await loginOrPromptOtp({
+              email,
+              password,
+              fallbackRole: "organization",
+            });
+            if (result.outcome === "needs_otp") {
+              setOtpPurpose("signup");
+              setOtp("");
+              setInfo(result.infoMessage);
+              setAuthMode("otp");
+              return;
+            }
+            router.push(result.redirectTo);
+            return;
+          } catch (loginErr) {
+            setAuthMode("login");
+            setError(
+              loginErr?.status === 401
+                ? "This email is already registered, but the password didn't match. Please sign in or reset your password."
+                : loginErr?.message || "This email is already registered. Please sign in."
+            );
+            return;
+          }
+        }
         setError(err?.message || "Organization registration failed.");
       } finally {
         setLoading(false);

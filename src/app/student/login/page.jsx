@@ -7,6 +7,7 @@ import { ArrowRight, GraduationCap, KeyRound, Lock, Mail, User } from "lucide-re
 import GoogleIcon from "@/components/GoogleIcon";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, validatePasswordStrength } from "@/lib/api";
+import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
 import { useAuthRedirect } from "@/lib/useAuthRedirect";
 
 export default function StudentLoginPage() {
@@ -57,13 +58,19 @@ export default function StudentLoginPage() {
     if (authMode === "login") {
       setLoading(true);
       try {
-        const res = await authApi.login({ email: email.trim(), password });
-        const role = res?.data?.user?.role;
-        if (role === "organization") {
-          router.push("/dashboard/organization");
+        const result = await loginOrPromptOtp({
+          email,
+          password,
+          fallbackRole: "student",
+        });
+        if (result.outcome === "needs_otp") {
+          setOtpPurpose("signup");
+          setOtp("");
+          setInfo(result.infoMessage);
+          setAuthMode("otp");
           return;
         }
-        router.push("/dashboard/student");
+        router.push(result.redirectTo);
       } catch (err) {
         if (isAccountNotFoundError(err)) {
           setShowRegisterModal(true);
@@ -95,6 +102,32 @@ export default function StudentLoginPage() {
         setInfo("Account created! Please check your email for the 6-digit verification OTP.");
         setAuthMode("otp");
       } catch (err) {
+        if (isEmailAlreadyRegisteredError(err)) {
+          try {
+            const result = await loginOrPromptOtp({
+              email,
+              password,
+              fallbackRole: "student",
+            });
+            if (result.outcome === "needs_otp") {
+              setOtpPurpose("signup");
+              setOtp("");
+              setInfo(result.infoMessage);
+              setAuthMode("otp");
+              return;
+            }
+            router.push(result.redirectTo);
+            return;
+          } catch (loginErr) {
+            setAuthMode("login");
+            setError(
+              loginErr?.status === 401
+                ? "This email is already registered, but the password didn't match. Please sign in or reset your password."
+                : loginErr?.message || "This email is already registered. Please sign in."
+            );
+            return;
+          }
+        }
         setError(err?.message || "Registration failed. Please try again.");
       } finally {
         setLoading(false);

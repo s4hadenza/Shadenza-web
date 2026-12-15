@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
+import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
 
 export default function OrganizationsPage() {
   const router = useRouter();
@@ -40,6 +41,28 @@ export default function OrganizationsPage() {
       });
       setStep("otp");
     } catch (err) {
+      if (isEmailAlreadyRegisteredError(err)) {
+        try {
+          const result = await loginOrPromptOtp({
+            email,
+            password,
+            fallbackRole: "organization",
+          });
+          if (result.outcome === "needs_otp") {
+            setStep("otp");
+            return;
+          }
+          router.push(result.redirectTo);
+          return;
+        } catch (loginErr) {
+          setError(
+            loginErr?.status === 401
+              ? "This email is already registered, but the password didn't match. Please sign in using your password."
+              : loginErr?.message || "This email is already registered. Please sign in."
+          );
+          return;
+        }
+      }
       setError(err?.message || "Organization registration failed.");
     } finally {
       setLoading(false);
