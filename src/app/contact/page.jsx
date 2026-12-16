@@ -2,24 +2,37 @@
 
 import { useState } from "react";
 import { ExternalLink, Mail, Send } from "lucide-react";
+import { contactApi } from "@/lib/api";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [enquiryType, setEnquiryType] = useState("Hiring partnership");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`[SHADENZA ${enquiryType}] Enquiry from ${name.trim()}`);
-    const body = encodeURIComponent(
-      `Name: ${name.trim()}\nEmail: ${email.trim()}\nTopic: ${enquiryType}\n\nMessage:\n${message.trim()}`
-    );
-    if (typeof window !== "undefined") {
-      window.location.href = `mailto:s4hadenza@gmail.com?subject=${subject}&body=${body}`;
+    setSubmitError("");
+    setSubmitting(true);
+    try {
+      await contactApi.submit({
+        fullName: name.trim(),
+        workEmail: email.trim(),
+        enquiryType,
+        message: message.trim(),
+      });
+      setSubmitted(true);
+      setName("");
+      setEmail("");
+      setMessage("");
+    } catch (err) {
+      setSubmitError(err?.message || "Failed to send enquiry. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitted(true);
   };
 
   return (
@@ -82,24 +95,24 @@ export default function ContactPage() {
             {submitted ? (
               <div className="py-12 text-center">
                 <h2 className="text-xl font-bold text-slate-900">
-                  Enquiry Draft Ready!
+                  Enquiry Sent Successfully!
                 </h2>
                 <p className="mt-2 text-sm text-slate-600">
-                  We&apos;ve opened your email app addressed to{" "}
+                  Thank you for reaching out! Your message has been delivered to our team at{" "}
                   <a
                     href="mailto:s4hadenza@gmail.com"
                     className="font-semibold text-blue-600 underline"
                   >
                     s4hadenza@gmail.com
                   </a>
-                  . Send the email there and our team will reply shortly.
+                  . We will reply shortly.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
                   className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Edit Enquiry
+                  Send Another Enquiry
                 </button>
               </div>
             ) : (
@@ -158,11 +171,17 @@ export default function ContactPage() {
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
+                {submitError && (
+                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                    {submitError}
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 sm:w-auto"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
                 >
-                  Send enquiry <Send className="h-4 w-4" />
+                  {submitting ? "Sending..." : "Send enquiry"} <Send className="h-4 w-4" />
                 </button>
               </form>
             )}

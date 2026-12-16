@@ -157,6 +157,7 @@ export default function StudentDashboardPage() {
       return;
     }
     setResumeError("");
+    setProfileError("");
     setUploadingResume(true);
     try {
       const res = await studentApi.uploadResume(file);
@@ -177,20 +178,23 @@ export default function StudentDashboardPage() {
     }
   };
 
-  const handleRemoveResume = async () => {
-    setResumeError("");
-    try {
-      await studentApi.updateProfile({ resumeUrl: null });
-      setResumeFile(null);
-    } catch (err) {
-      setResumeError(err?.message || "Could not remove saved resume.");
-    }
+  const handleRemoveResume = () => {
+    setResumeFile(null);
+    setResumeError("Resume is compulsory. Upload a new PDF before saving your profile.");
   };
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
     setProfileError("");
     setSavedMessage("");
+
+    if (!resumeFile?.previewUrl) {
+      const msg = "Resume is compulsory. Please upload your PDF resume before saving your profile.";
+      setResumeError(msg);
+      setProfileError(msg);
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const skillsArray = String(profile.skills || "")
@@ -211,7 +215,11 @@ export default function StudentDashboardPage() {
         portfolioUrl: String(profile.portfolioUrl || "").trim() || null,
       });
       setSavedMessage("Profile updated and synced with SHADENZA!");
-      setTimeout(() => setSavedMessage(""), 4000);
+      setTab("applications");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      setTimeout(() => setSavedMessage(""), 5000);
     } catch (err) {
       setProfileError(err?.message || "Failed to save profile changes.");
     } finally {
@@ -322,6 +330,11 @@ export default function StudentDashboardPage() {
 
         {/* Tab Content */}
         <div className="mt-8">
+          {savedMessage && (
+            <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700">
+              {savedMessage}
+            </p>
+          )}
           {tab === "applications" && (
             <div className="space-y-4">
               {applications.length === 0 ? (
@@ -527,7 +540,7 @@ export default function StudentDashboardPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <label className="block text-xs font-semibold text-slate-800">
-                      Upload Resume / CV (PDF only)
+                      Upload Resume / CV (PDF only) <span className="text-rose-600">*</span>
                     </label>
                     <p className="mt-0.5 text-[11px] text-slate-500">
                       Organizations can view your PDF resume directly when reviewing your application.

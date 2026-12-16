@@ -566,3 +566,7 @@ export const notificationApi = {
   markAsRead: (id) => apiRequest(`/notifications/${id}/read`, { method: "PATCH", body: {} }),
   markAllAsRead: () => apiRequest("/notifications/read-all", { method: "PATCH", body: {} }),
 };
+
+export const contactApi = {
+  submit: (body) => apiRequest("/contact", { method: "POST", body }),
+};
