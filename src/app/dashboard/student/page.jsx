@@ -189,9 +189,10 @@ export default function StudentDashboardPage() {
     setSavedMessage("");
 
     if (!resumeFile?.previewUrl) {
-      const msg = "Resume is compulsory. Please upload your PDF resume before saving your profile.";
-      setResumeError(msg);
-      setProfileError(msg);
+      setResumeError("");
+      setProfileError(
+        "Resume is compulsory. Please upload your PDF resume before saving your profile."
+      );
       return;
     }
 
