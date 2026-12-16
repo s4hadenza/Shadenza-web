@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import PasswordInput from "@/components/PasswordInput";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
 
@@ -246,13 +247,12 @@ export default function OrganizationsPage() {
                   <label className="block text-xs font-medium text-slate-700">
                     Account Password *
                   </label>
-                  <input
-                    required
-                    type="password"
+                  <PasswordInput
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 8 chars, upper, lower & number"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
+                    showLockIcon={false}
+                    autoComplete="new-password"
                   />
                 </div>
                 <div>

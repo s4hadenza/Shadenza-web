@@ -8,12 +8,12 @@ import {
   Building2,
   Globe,
   KeyRound,
-  Lock,
   Mail,
   Upload,
   User,
 } from "lucide-react";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
+import PasswordInput from "@/components/PasswordInput";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
 import { useAuthRedirect } from "@/lib/useAuthRedirect";
@@ -326,17 +326,11 @@ export default function OrganizationLoginPage() {
                   </button>
                 )}
               </div>
-              <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none"
-                />
-              </div>
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+              />
               {authMode === "signup" && (
                 <p className="mt-1 text-[11px] text-slate-500">
                   Min 8 characters with uppercase, lowercase, and a number.
