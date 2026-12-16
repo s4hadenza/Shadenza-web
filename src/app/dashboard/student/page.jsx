@@ -7,6 +7,7 @@ import {
   applicationApi,
   authApi,
   formatDeadlineLabel,
+  getEmbeddablePdfUrl,
   internshipApi,
   normalizeInternship,
   studentApi,
@@ -680,7 +681,7 @@ export default function StudentDashboardPage() {
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               {resumeFile.type === "application/pdf" ? (
                 <iframe
-                  src={resumeFile.previewUrl}
+                  src={getEmbeddablePdfUrl(resumeFile.previewUrl)}
                   title="Student Resume PDF Preview"
                   className="h-[65vh] w-full rounded-xl border border-slate-200"
                 />

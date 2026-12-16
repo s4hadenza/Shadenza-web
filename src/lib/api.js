@@ -439,6 +439,20 @@ export function sanitizeListItems(rawList, maxItemLength = 500) {
     .slice(0, 30);
 }
 
+/**
+ * Converts external PDF URLs (such as Cloudinary raw uploads) to an inline-embeddable
+ * viewer URL so opening a preview modal does not trigger an automatic browser download.
+ */
+export function getEmbeddablePdfUrl(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("blob:") || raw.startsWith("data:")) return raw;
+  if (/^https?:\/\//i.test(raw)) {
+    return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(raw)}`;
+  }
+  return raw;
+}
+
 // ---------- Endpoint Modules ----------
 
 export const authApi = {

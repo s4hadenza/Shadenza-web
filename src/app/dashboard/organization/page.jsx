@@ -8,6 +8,7 @@ import {
   authApi,
   defaultFutureDeadlineIso,
   formatDeadlineLabel,
+  getEmbeddablePdfUrl,
   internshipApi,
   normalizeInternship,
   organizationApi,
@@ -181,6 +182,7 @@ export default function OrganizationDashboardPage() {
             internshipId: intId,
             name: app.student?.fullName || "Applicant",
             email: app.student?.email || "",
+            phone: stProfile.phone || "",
             role: app.internship?.title || "Internship Role",
             skills: Array.isArray(stProfile.skills) ? stProfile.skills.join(", ") : "",
             education:
@@ -1869,26 +1871,39 @@ export default function OrganizationDashboardPage() {
                     </p>
                   </div>
                 </div>
-                {viewingApplicant.resumeUrl && (
-                  <a
-                    href={viewingApplicant.resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                  >
-                    <span>Portfolio / Link</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
-                  </a>
-                )}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {viewingApplicant.email && (
+                    <a
+                      href={`mailto:${viewingApplicant.email}?subject=${encodeURIComponent(
+                        `SHADENZA Internship: ${viewingApplicant.role}`
+                      )}`}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      <span>Email Student</span>
+                    </a>
+                  )}
+                  {viewingApplicant.resumeUrl && (
+                    <a
+                      href={viewingApplicant.resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <span>Download PDF</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
+                    </a>
+                  )}
+                </div>
               </div>
 
-              {/* Embedded Resume PDF Viewer */}
+              {/* Embedded Resume PDF Viewer (uses inline viewer to avoid auto-download on Cloudinary raw URLs) */}
               {viewingApplicant.resumeUrl && (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   <iframe
-                    src={viewingApplicant.resumeUrl}
+                    src={getEmbeddablePdfUrl(viewingApplicant.resumeUrl)}
                     title={`${viewingApplicant.name} Resume`}
-                    className="h-72 w-full"
+                    className="h-80 w-full"
                   />
                 </div>
               )}
@@ -1904,6 +1919,20 @@ export default function OrganizationDashboardPage() {
                     {viewingApplicant.location}
                   </span>
                 </div>
+
+                {(viewingApplicant.email || viewingApplicant.phone) && (
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
+                    {viewingApplicant.email && (
+                      <a
+                        href={`mailto:${viewingApplicant.email}`}
+                        className="font-semibold text-blue-600 hover:underline"
+                      >
+                        {viewingApplicant.email}
+                      </a>
+                    )}
+                    {viewingApplicant.phone && <span>• {viewingApplicant.phone}</span>}
+                  </div>
+                )}
 
                 {viewingApplicant.coverNote && (
                   <div>
