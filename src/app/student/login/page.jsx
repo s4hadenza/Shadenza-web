@@ -4,10 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, GraduationCap, KeyRound, Lock, Mail, User } from "lucide-react";
-import GoogleIcon from "@/components/GoogleIcon";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, validatePasswordStrength } from "@/lib/api";
-import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
+import {
+  isEmailAlreadyRegisteredError,
+  loginOrPromptOtp,
+  resolveDashboardRoute,
+} from "@/lib/authFlows";
 import { useAuthRedirect } from "@/lib/useAuthRedirect";
 
 export default function StudentLoginPage() {
@@ -25,10 +29,18 @@ export default function StudentLoginPage() {
   const [loading, setLoading] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
-  const handleGoogleLogin = () => {
-    setError(
-      "Google Sign-In requires Google OAuth Client ID setup. Please sign in with your email and password below."
-    );
+  const handleGoogleCredential = async (idToken) => {
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const res = await authApi.googleLogin({ idToken, role: "student" });
+      router.push(resolveDashboardRoute(res?.data?.user, "student"));
+    } catch (err) {
+      setError(err?.message || "Google Sign-In failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResendOtp = async () => {
@@ -225,14 +237,11 @@ export default function StudentLoginPage() {
 
         {(authMode === "login" || authMode === "signup") && (
           <>
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <GoogleIcon />
-              <span>Continue with Google</span>
-            </button>
+            <GoogleSignInButton
+              disabled={loading}
+              onCredential={handleGoogleCredential}
+              onError={(msg) => setError(msg)}
+            />
 
             <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-400">
               <span className="h-px flex-1 bg-slate-200" />

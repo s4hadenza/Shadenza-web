@@ -13,7 +13,6 @@ import {
   Upload,
   User,
 } from "lucide-react";
-import GoogleIcon from "@/components/GoogleIcon";
 import AccountNotFoundModal, { isAccountNotFoundError } from "@/components/AccountNotFoundModal";
 import { authApi, organizationApi, validatePasswordStrength } from "@/lib/api";
 import { isEmailAlreadyRegisteredError, loginOrPromptOtp } from "@/lib/authFlows";
@@ -37,12 +36,6 @@ export default function OrganizationLoginPage() {
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
-
-  const handleGoogleLogin = () => {
-    setError(
-      "Google Sign-In requires Google OAuth Client ID setup. Please sign in with your work email and password below."
-    );
-  };
 
   const handleResendOtp = async () => {
     if (!email.trim() || loading) return;
@@ -239,26 +232,7 @@ export default function OrganizationLoginPage() {
           </p>
         </div>
 
-        {authMode === "login" && (
-          <>
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <GoogleIcon />
-              <span>Continue with Google</span>
-            </button>
-
-            <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-400">
-              <span className="h-px flex-1 bg-slate-200" />
-              or with work email
-              <span className="h-px flex-1 bg-slate-200" />
-            </div>
-          </>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {authMode === "signup" && (
             <>
               <div>
