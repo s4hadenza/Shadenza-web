@@ -1875,7 +1875,9 @@ export default function OrganizationDashboardPage() {
                   {viewingApplicant.email && (
                     <a
                       href={`mailto:${viewingApplicant.email}?subject=${encodeURIComponent(
-                        `SHADENZA Internship: ${viewingApplicant.role}`
+                        `SHADENZA Internship — ${orgProfile?.organizationName || "Organization"}: ${viewingApplicant.role}`
+                      )}&body=${encodeURIComponent(
+                        `Hi ${viewingApplicant.name},\n\nWe reviewed your application for ${viewingApplicant.role} at ${orgProfile?.organizationName || "our organization"} on SHADENZA.\n\nBest regards,\n${orgProfile?.organizationName || "Hiring Team"}`
                       )}`}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                     >
