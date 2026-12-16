@@ -30,12 +30,16 @@ export default function StudentLoginPage() {
   const [loading, setLoading] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
-  const handleGoogleCredential = async (idToken) => {
+  const handleGoogleCredential = async (tokenOrPayload) => {
     setError("");
     setInfo("");
     setLoading(true);
     try {
-      const res = await authApi.googleLogin({ idToken, role: "student" });
+      const authPayload =
+        typeof tokenOrPayload === "string"
+          ? { idToken: tokenOrPayload }
+          : tokenOrPayload || {};
+      const res = await authApi.googleLogin({ ...authPayload, role: "student" });
       router.push(resolveDashboardRoute(res?.data?.user, "student"));
     } catch (err) {
       setError(err?.message || "Google Sign-In failed. Please try again.");
